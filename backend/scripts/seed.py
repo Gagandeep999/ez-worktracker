@@ -61,42 +61,10 @@ def main() -> None:
     Base.metadata.create_all(bind=engine)
 
     with SessionLocal() as db:
-        admin = get_or_create_user(db, "admin", "adminpassword", "admin", "Admin User")
-        manager = get_or_create_user(db, "manager", "managerpassword", "manager", "Manager User")
-        client_user = get_or_create_user(db, "client", "clientpassword", "user", "Client User")
-
-        demo_client = get_or_create_client(db, "Demo Client Ltd.")
-        demo_company = get_or_create_company(db, demo_client, "Demo Operating Company Inc.")
-
-        if client_user.client_id is None:
-            client_user.client_id = demo_client.id
-
-        access_exists = db.execute(
-            select(ClientAccess).where(ClientAccess.user_id == manager.id, ClientAccess.client_id == demo_client.id)
-        ).scalar_one_or_none()
-        if access_exists is None:
-            db.add(ClientAccess(user_id=manager.id, client_id=demo_client.id, assigned_by_user_id=admin.id))
-
-        requirement_exists = db.execute(
-            select(ReportRequirement).where(
-                ReportRequirement.company_id == demo_company.id,
-                ReportRequirement.report_name == "Corporate Income Tax Return (T2)",
-            )
-        ).scalar_one_or_none()
-        if requirement_exists is None:
-            db.add(
-                ReportRequirement(
-                    company_id=demo_company.id,
-                    report_name="Corporate Income Tax Return (T2)",
-                    authority="CRA",
-                    frequency="Annually",
-                    is_mandatory=True,
-                )
-            )
-
+        get_or_create_user(db, "gagan", "Gagan@2026!", "admin", "Gagan")
         db.commit()
 
-    print("Seeded admin, manager, and client accounts.")
+    print("Seeded the requested gagan account.")
 
 
 if __name__ == "__main__":
