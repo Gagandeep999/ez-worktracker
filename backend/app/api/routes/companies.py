@@ -1,0 +1,221 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session, joinedload
+
+from app.api.deps import get_current_user, get_database
+from app.models import ClientAccess, Company, Note, ReportRequirement, User
+from app.schemas import CompanyOut, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
+
+router = APIRouter(prefix="/companies", tags=["companies"])
+
+REPORT_CATALOG = [
+    {"report_name": "Corporate Income Tax Return (T2)", "authority": "CRA", "frequency": "Annually", "is_mandatory": True},
+    {"report_name": "Corporate Income Tax Return (CO-17)", "authority": "Revenu Québec", "frequency": "Annually", "is_mandatory": True},
+    {"report_name": "GST Return (GST/HST)", "authority": "CRA / Revenu Québec", "frequency": "Monthly / Quarterly / Annually", "is_mandatory": True},
+    {"report_name": "Corporations Canada Annual Return", "authority": "Corporations Canada", "frequency": "Annually", "is_mandatory": True},
+    {"report_name": "Quebec Enterprise Register Annual Update (Déclaration de mise à jour annuelle)", "authority": "Registraire des entreprises du Québec (REQ)", "frequency": "Annually", "is_mandatory": True},
+    {"report_name": "Payroll Remittance (RP account)", "authority": "CRA", "frequency": "Monthly / Quarterly", "is_mandatory": False},
+    {"report_name": "Source Deduction Remittance", "authority": "Revenu Québec", "frequency": "Monthly / Quarterly", "is_mandatory": False},
+    {"report_name": "T4 Information Return", "authority": "CRA", "frequency": "Annually", "is_mandatory": False},
+    {"report_name": "RL-1 Summary + Slips", "authority": "Revenu Québec", "frequency": "Annually", "is_mandatory": False},
+    {"report_name": "T4A Information Return", "authority": "CRA", "frequency": "Annually", "is_mandatory": False},
+    {"report_name": "RL-2 / RL-3 / RL-24 / RL-25 slips", "authority": "Revenu Québec", "frequency": "Annually", "is_mandatory": False},
+    {"report_name": "T5 Information Return", "authority": "CRA", "frequency": "Annually", "is_mandatory": False},
+    {"report_name": "RL-3 Dividend Slips", "authority": "Revenu Québec", "frequency": "Annually", "is_mandatory": False},
+    {"report_name": "GST/QST New Housing or special returns", "authority": "CRA / RQ", "frequency": "As required", "is_mandatory": False},
+    {"report_name": "Import/Export reports", "authority": "CBSA / CRA", "frequency": "As required", "is_mandatory": False},
+    {"report_name": "Information returns for foreign assets (T1135)", "authority": "CRA", "frequency": "Annually", "is_mandatory": False},
+    {"report_name": "Worker reports (CNESST)", "authority": "Quebec", "frequency": "Various", "is_mandatory": False},
+]
+
+REPORT_CATALOG_BY_NAME = {item["report_name"]: item for item in REPORT_CATALOG}
+
+
+def _allowed_client_ids(db: Session, user: User) -> list[int]:
+    if user.role == "admin":
+        return [row[0] for row in db.query(ClientAccess.client_id).distinct().all()]
+    if user.role == "manager":
+        return [row.client_id for row in db.query(ClientAccess).filter(ClientAccess.user_id == user.id).all()]
+    if user.role == "user" and user.client_id is not None:
+        return [user.client_id]
+    return []
+
+
+def _catalog_entry(report_name: str) -> dict[str, object]:
+    entry = REPORT_CATALOG_BY_NAME.get(report_name)
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Selected report is not in the filing catalog")
+    return entry
+
+
+@router.get("/report-catalog")
+def get_report_catalog() -> list[dict[str, object]]:
+    return REPORT_CATALOG
+
+
+@router.get("", response_model=list[CompanyOut])
+def list_companies(db: Session = Depends(get_database), current_user: User = Depends(get_current_user)) -> list[Company]:
+    client_ids = _allowed_client_ids(db, current_user)
+    if current_user.role == "admin":
+        companies_query = db.query(Company)
+    else:
+        companies_query = db.query(Company).filter(Company.client_id.in_(client_ids))
+
+    companies = (
+        companies_query
+        .options(joinedload(Company.client), joinedload(Company.report_requirements), joinedload(Company.notes).joinedload(Note.created_by))
+        .order_by(Company.name.asc())
+        .all()
+    )
+    return companies
+
+
+@router.get("/{company_id}", response_model=CompanyOut)
+def get_company(company_id: int, db: Session = Depends(get_database), current_user: User = Depends(get_current_user)) -> Company:
+    company = (
+        db.query(Company)
+        .options(joinedload(Company.client), joinedload(Company.report_requirements), joinedload(Company.notes).joinedload(Note.created_by))
+        .filter(Company.id == company_id)
+        .one_or_none()
+    )
+    if company is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
+
+    if current_user.role != "admin":
+        client_ids = _allowed_client_ids(db, current_user)
+        if company.client_id not in client_ids:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed to view this company")
+
+    return company
+
+
+@router.put("/{company_id}", response_model=CompanyOut)
+def update_company(
+    company_id: int,
+    payload: CompanyUpdate,
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> Company:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can update company details")
+
+    company = db.query(Company).filter(Company.id == company_id).one_or_none()
+    if company is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
+
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(company, field, value)
+
+    db.commit()
+    db.refresh(company)
+
+    company = (
+        db.query(Company)
+        .options(joinedload(Company.client), joinedload(Company.report_requirements), joinedload(Company.notes).joinedload(Note.created_by))
+        .filter(Company.id == company_id)
+        .one()
+    )
+    return company
+
+
+@router.post("/{company_id}/notes", response_model=NoteOut, status_code=status.HTTP_201_CREATED)
+def create_company_note(
+    company_id: int,
+    payload: NoteCreate,
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> Note:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can create company notes")
+
+    company = db.query(Company).filter(Company.id == company_id).one_or_none()
+    if company is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
+
+    note = Note(
+        client_id=company.client_id,
+        company_id=company_id,
+        created_by_user_id=current_user.id,
+        body=payload.body,
+        created_by=current_user,
+    )
+    db.add(note)
+    db.commit()
+    db.refresh(note)
+    return note
+
+@router.post("/{company_id}/reports", response_model=ReportRequirementOut, status_code=status.HTTP_201_CREATED)
+def create_company_report_requirement(
+    company_id: int,
+    payload: ReportRequirementCreate,
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> ReportRequirement:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can create report obligations")
+
+    company = db.query(Company).filter(Company.id == company_id).one_or_none()
+    if company is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
+
+    catalog_entry = _catalog_entry(payload.report_name)
+    report_requirement = (
+        db.query(ReportRequirement)
+        .filter(ReportRequirement.company_id == company_id, ReportRequirement.report_name == payload.report_name)
+        .one_or_none()
+    )
+    if report_requirement is None:
+        report_requirement = ReportRequirement(
+            company_id=company_id,
+            report_name=payload.report_name,
+            authority=catalog_entry["authority"],
+            frequency=catalog_entry["frequency"],
+            is_mandatory=bool(catalog_entry["is_mandatory"]),
+            is_active=True,
+            next_due_date=payload.next_due_date,
+            notes=payload.notes,
+        )
+        db.add(report_requirement)
+    else:
+        report_requirement.authority = str(catalog_entry["authority"])
+        report_requirement.frequency = str(catalog_entry["frequency"])
+        report_requirement.is_mandatory = bool(catalog_entry["is_mandatory"])
+        report_requirement.is_active = True
+        report_requirement.next_due_date = payload.next_due_date
+        report_requirement.notes = payload.notes
+
+    db.commit()
+    db.refresh(report_requirement)
+    return report_requirement
+
+@router.put("/{company_id}/reports/{report_id}", response_model=ReportRequirementOut)
+def update_company_report_requirement(
+    company_id: int,
+    report_id: int,
+    payload: ReportRequirementUpdate,
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> ReportRequirement:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can update report obligations")
+
+    report_requirement = (
+        db.query(ReportRequirement)
+        .filter(ReportRequirement.id == report_id, ReportRequirement.company_id == company_id)
+        .one_or_none()
+    )
+    if report_requirement is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report requirement not found")
+
+    if payload.report_name is not None:
+        catalog_entry = _catalog_entry(payload.report_name)
+        report_requirement.report_name = payload.report_name
+        report_requirement.authority = str(catalog_entry["authority"])
+        report_requirement.frequency = str(catalog_entry["frequency"])
+        report_requirement.is_mandatory = bool(catalog_entry["is_mandatory"])
+
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(report_requirement, field, value)
+
+    db.commit()
+    db.refresh(report_requirement)
+    return report_requirement

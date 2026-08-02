@@ -1,0 +1,171 @@
+from datetime import date, datetime
+
+from pydantic import Field
+
+from pydantic import BaseModel, ConfigDict
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    role: str
+    full_name: str | None = None
+    client_id: int | None = None
+
+
+class ClientSummaryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    contact_phone: str | None = None
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class ClientCredentialsRequest(BaseModel):
+    client_id: int
+
+
+class ClientCredentialsOut(BaseModel):
+    username: str
+    password: str
+    user_id: int
+    client_id: int
+
+
+class CompanyOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    client_id: int
+    name: str
+    status: str
+    industry: str | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    address: str | None = None
+    cra_business_number: str | None = None
+    cra_corporation_key: str | None = None
+    cra_authorization: str | None = None
+    cra_manage_corporation: str | None = None
+    revqc_neq_number: str | None = None
+    revqc_identification_number: str | None = None
+    revqc_clicsequr_express_code: str | None = None
+    revqc_clicsequr_business_user_code: str | None = None
+    revqc_clicsequr_business_password: str | None = None
+    revqc_clicsequr_authenticator_code: str | None = None
+    revqc_authorization: str | None = None
+    client: ClientSummaryOut | None = None
+    report_requirements: list["ReportRequirementOut"] = Field(default_factory=list)
+    notes: list["NoteOut"] = Field(default_factory=list)
+
+
+class ReportRequirementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    report_name: str
+    authority: str
+    frequency: str
+    is_mandatory: bool
+    is_active: bool
+    next_due_date: date | None = None
+    notes: str | None = None
+
+class ReportRequirementCreate(BaseModel):
+    report_name: str
+    next_due_date: date | None = None
+    notes: str | None = None
+
+class ReportRequirementUpdate(BaseModel):
+    report_name: str | None = None
+    next_due_date: date | None = None
+    notes: str | None = None
+
+
+class NoteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    client_id: int | None = None
+    company_id: int
+    created_by_user_id: int
+    body: str
+    created_at: datetime
+    created_by_username: str | None = None
+
+
+class ClientOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    status: str
+    industry: str | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    address: str | None = None
+    created_at: datetime
+    companies: list[CompanyOut] = Field(default_factory=list)
+
+
+class NoteCreate(BaseModel):
+    body: str
+
+
+class NoteUpdate(BaseModel):
+    body: str
+
+
+class CompanyCreate(BaseModel):
+    name: str
+    status: str = "Currently Active"
+    industry: str | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    address: str | None = None
+    cra_business_number: str | None = None
+    revqc_neq_number: str | None = None
+
+
+class CompanyUpdate(BaseModel):
+    name: str | None = None
+    status: str | None = None
+    industry: str | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    address: str | None = None
+    cra_business_number: str | None = None
+    cra_corporation_key: str | None = None
+    cra_authorization: str | None = None
+    cra_manage_corporation: str | None = None
+    revqc_neq_number: str | None = None
+    revqc_identification_number: str | None = None
+    revqc_clicsequr_express_code: str | None = None
+    revqc_clicsequr_business_user_code: str | None = None
+    revqc_clicsequr_business_password: str | None = None
+    revqc_clicsequr_authenticator_code: str | None = None
+    revqc_authorization: str | None = None
+
+
+class ClientCreate(BaseModel):
+    name: str
+    status: str = "Currently Active"
+    contact_email: str | None = None
+    contact_phone: str
+    address: str | None = None
+
+
+ReportRequirementOut.model_rebuild()
+CompanyOut.model_rebuild()

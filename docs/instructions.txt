@@ -1,0 +1,67 @@
+I have started my own bookkeeping services compnay and I want to design a tool to simplify my work. I will be managing the accounting books of many small and medium scale companies. What I want is a tool to help me keep track of deadlines for different reports.
+
+This tool will have a python backend for deployment on Render, node js frontend for deployment on Vercel and sql database for local development with a postegres on Neon for deployment, that is the tech stack. 
+
+There will be three roles - admin, manager, user
+- admin has access to all clients data ( have one admin created with username 'gagan@ezpathconsulting.com' and password as 'password')
+- manager has access to limited clients data decided by the admin
+- user only has access to it's own client file
+Only admin should be allowed to created an account and choose the role while creating it. Account generation is restricted only to admin and no one else.
+
+The home page for admin should have a dashboard like the existing one where it list all the clients. Home page for manager should only list the clients that they have access to. Home page for client should show them the list of companies that are associated to that client. All of them should be able to click on the compnay to get to the details of the company mentioned below.
+
+The backend should have a few tables but the centre of it all will be user table. The user table will have fields like username, password, role, client_id and other relevant information. Default role should be user and the admin should have the privileage to promote them. One way or organizing the backend would be to have client table, company table, cra table and revqc table and then have them linked to each other. There can be other tables like reminder, invoices, audit_logs, notes, etc. 
+Clients will be unique, but one client can have multiple companies and then each compnay will have related cra and revqc data.
+
+Next thing, every organziation need to have the following fields, where everything should be visible to admin and manager not visible field are marked
+- Client Name | Visible to client
+- Company Name | Visible to client
+- Status ( Currently Active / Former ) | Visible to client
+- Industry | Visible to client
+- Contact Email | Visible to client
+- Contact Phone | Visible to client
+- Address | Visible to client
+- CRA Business Number | Visible to client
+- CRA Corporation Key | Not visible to client
+- CRA Authorization | Not visible to client
+- CRA Manage Corporation | Not visible to client
+- RevQc NEQ Number | Visible to client
+- RevQc Identification Number | Visible to client
+- RevQc ClicSequr Express Code | Not visible to client
+- RevQc ClicSequr Business User Code | Not visible to client
+- RevQc ClicSequr Business Password | Not visible to client
+- RevQc ClicSequr Authenticator code | Not visible to client
+- RevQC Authorization | Not visible to client
+
+For every company there are multiple mandatory / optional reports with their frequencies that need to be filed, this should be displayed when creating a client, for fields that are optional give options of leaving them null.
+
+There are a few report which are mandatory and some optional as seen below
+- Corporate Income Tax Return (T2) | CRA | Annually | Mandatory
+- Corporate Income Tax Return (CO-17) | Revenu Québec | Annually | Mandatory
+- GST Return (GST/HST) | CRA / Revenu Québec | Monthly / Quarterly / Annually | Mandatory
+- Corporations Canada Annual Return | Corporations Canada | Annually | Mandatory
+- Quebec Enterprise Register Annual Update (Déclaration de mise à jour annuelle) | Registraire des entreprises du Québec (REQ) | Annually | Mandatory
+- Payroll Remittance (RP account) | CRA | Monthly / Quarterly | Optional
+- Source Deduction Remittance | Revenu Québec | Monthly / Quarterly | Optional
+- T4 Information Return | CRA | Annually | Optional
+- RL-1 Summary + Slips | Revenu Québec | Annually | Optional
+- T4A Information Return | CRA | Annually | Optional
+- RL-2 / RL-3 / RL-24 / RL-25 slips | Revenu Québec | Annually | Optional
+- T5 Information Return | CRA | Annually | Optional
+- RL-3 Dividend Slips | Revenu Québec | Annually | Optional
+- GST/QST New Housing or special returns | CRA / RQ | As required | Optional
+- Import/Export reports | CBSA / CRA | As required | Optional
+- Information returns for foreign assets (T1135) | CRA | Annually | Optional
+- Worker reports (CNESST) | Quebec | Various | Optional
+
+I need to decide on the workflow, maybe when I get a new client, the first thing should be to create a new client with minimal information so that I can add their company information right away if needed. Give me more ideas on this. Maybe, also allow the re-linking of clients and compnay, suppose one ClientA has CompanyA and ClientB has CompanyB but then later on ClientB sells it to ClientA, so then ClientA should be linked to both the companies. But this should be only avaiable to admin.
+
+I want a backend, frontend, docs directory to have the code separated. That way I can deparate out the deployments as well. Frontend deployments on vercel, backend on Render and the database at Neon. For database changes the process should be handled by migrations file which update the databases on Neon.
+
+For every client, on the client details page, at the bottom there should be text box to enter details/notes about the conversation with client and to track any work items.
+
+I have created the three folder, a README file and a gitignore file, make sure to update them as well.
+
+Before making any changes to the files or code, give me a brief explanation of what you are doing. I want to understand your thought process before proceeding with the changes. Please provide a detailed plan for how you will implement this workflow. Also, please explain how
+
+Eventually, I might want to add personal tax clients as well and I will want the interafce to be quick and smoother

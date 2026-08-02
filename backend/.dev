@@ -1,0 +1,4 @@
+DATABASE_URL=sqlite:///./bookkeeping.db
+SECRET_KEY=change-me
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
+ALLOWED_ORIGINS=http://localhost:3000

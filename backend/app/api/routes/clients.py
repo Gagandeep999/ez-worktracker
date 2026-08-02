@@ -1,0 +1,119 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, joinedload
+
+from app.api.deps import get_current_user, get_database
+from app.models import Client, ClientAccess, Company, User
+from app.schemas import ClientCreate, ClientOut, CompanyCreate
+
+router = APIRouter(prefix="/clients", tags=["clients"])
+
+
+def _allowed_client_ids(db: Session, user: User) -> list[int]:
+    if user.role == "admin":
+        return [row[0] for row in db.query(Client.id).all()]
+    if user.role == "manager":
+        return [row.client_id for row in db.query(ClientAccess).filter(ClientAccess.user_id == user.id).all()]
+    if user.role == "user" and user.client_id is not None:
+        return [user.client_id]
+    return []
+
+
+@router.get("", response_model=list[ClientOut])
+def list_clients(db: Session = Depends(get_database), current_user: User = Depends(get_current_user)) -> list[Client]:
+    allowed_ids = _allowed_client_ids(db, current_user)
+    clients = (
+        db.query(Client)
+        .options(joinedload(Client.companies).joinedload(Company.client))
+        .filter(Client.id.in_(allowed_ids))
+        .order_by(Client.name.asc())
+        .all()
+    )
+    return clients
+
+
+@router.post("", response_model=ClientOut, status_code=status.HTTP_201_CREATED)
+def create_client(
+    payload: ClientCreate,
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> Client:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can create clients")
+
+    client = Client(
+        name=payload.name,
+        status=payload.status,
+        contact_email=payload.contact_email,
+        contact_phone=payload.contact_phone,
+        address=payload.address,
+    )
+    db.add(client)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unable to create client") from exc
+
+    db.refresh(client)
+    return client
+
+
+@router.get("/{client_id}", response_model=ClientOut)
+def get_client(client_id: int, db: Session = Depends(get_database), current_user: User = Depends(get_current_user)) -> Client:
+    allowed_ids = _allowed_client_ids(db, current_user)
+    if client_id not in allowed_ids:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed to view this client")
+
+    client = (
+        db.query(Client)
+        .options(
+            joinedload(Client.companies).joinedload(Company.report_requirements),
+            joinedload(Client.companies).joinedload(Company.client),
+        )
+        .filter(Client.id == client_id)
+        .one_or_none()
+    )
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+    return client
+
+
+@router.post("/{client_id}/companies", response_model=ClientOut, status_code=status.HTTP_201_CREATED)
+def create_company_under_client(
+    client_id: int,
+    payload: CompanyCreate,
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> Client:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can create companies")
+
+    client = db.query(Client).filter(Client.id == client_id).one_or_none()
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+
+    company = Company(
+        client_id=client_id,
+        name=payload.name,
+        status=payload.status,
+        industry=payload.industry,
+        contact_email=payload.contact_email,
+        contact_phone=payload.contact_phone,
+        address=payload.address,
+        cra_business_number=payload.cra_business_number,
+        revqc_neq_number=payload.revqc_neq_number,
+    )
+    db.add(company)
+    db.commit()
+
+    client = (
+        db.query(Client)
+        .options(
+            joinedload(Client.companies).joinedload(Company.report_requirements),
+            joinedload(Client.companies).joinedload(Company.client),
+        )
+        .filter(Client.id == client_id)
+        .one()
+    )
+    return client
