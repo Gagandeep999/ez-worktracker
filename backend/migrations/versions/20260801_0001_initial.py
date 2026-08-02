@@ -36,7 +36,7 @@ def upgrade() -> None:
         sa.Column("role", sa.String(length=32), nullable=False, server_default="user"),
         sa.Column("full_name", sa.String(length=255), nullable=True),
         sa.Column("client_id", sa.Integer(), sa.ForeignKey("clients.id"), nullable=True),
-        sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.text("1")),
+        sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
 
@@ -81,8 +81,8 @@ def upgrade() -> None:
         sa.Column("report_name", sa.String(length=255), nullable=False),
         sa.Column("authority", sa.String(length=255), nullable=False),
         sa.Column("frequency", sa.String(length=64), nullable=False),
-        sa.Column("is_mandatory", sa.Boolean(), nullable=False, server_default=sa.text("1")),
-        sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.text("1")),
+        sa.Column("is_mandatory", sa.Boolean(), nullable=False, server_default=sa.true()),
+        sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column("notes", sa.Text(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
