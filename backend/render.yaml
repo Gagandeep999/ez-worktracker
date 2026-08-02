@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: simplify-backend
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: "pip install -r <(python -m pip install -e .)"
+    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DATABASE_URL
+        fromDatabase:
+          name: simplify-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        value: https://your-vercel-app.vercel.app
