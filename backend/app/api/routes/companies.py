@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, get_database
-from app.models import ClientAccess, Company, Note, ReportRequirement, User
-from app.schemas import CompanyOut, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
+from app.models import Client, ClientAccess, Company, Note, ReportRequirement, User
+from app.schemas import CompanyCreate, CompanyOut, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
 
 router = APIRouter(prefix="/companies", tags=["companies"])
 
@@ -69,6 +69,46 @@ def list_companies(db: Session = Depends(get_database), current_user: User = Dep
     return companies
 
 
+@router.post("", response_model=CompanyOut, status_code=status.HTTP_201_CREATED)
+def create_company(
+    payload: CompanyCreate,
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> Company:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can create companies")
+
+    if payload.client_id is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Client is required")
+
+    client = db.query(Client).filter(Client.id == payload.client_id).one_or_none()
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+
+    company = Company(
+        client_id=payload.client_id,
+        name=payload.name,
+        status=payload.status,
+        industry=payload.industry,
+        contact_email=payload.contact_email,
+        contact_phone=payload.contact_phone,
+        address=payload.address,
+        cra_business_number=payload.cra_business_number,
+        revqc_neq_number=payload.revqc_neq_number,
+    )
+    db.add(company)
+    db.commit()
+    db.refresh(company)
+
+    company = (
+        db.query(Company)
+        .options(joinedload(Company.client), joinedload(Company.report_requirements), joinedload(Company.notes).joinedload(Note.created_by))
+        .filter(Company.id == company.id)
+        .one()
+    )
+    return company
+
+
 @router.get("/{company_id}", response_model=CompanyOut)
 def get_company(company_id: int, db: Session = Depends(get_database), current_user: User = Depends(get_current_user)) -> Company:
     company = (
@@ -102,6 +142,11 @@ def update_company(
     if company is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
 
+    if payload.client_id is not None:
+        client = db.query(Client).filter(Client.id == payload.client_id).one_or_none()
+        if client is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(company, field, value)
 
@@ -115,6 +160,23 @@ def update_company(
         .one()
     )
     return company
+
+
+@router.delete("/{company_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_company(
+    company_id: int,
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can delete companies")
+
+    company = db.query(Company).filter(Company.id == company_id).one_or_none()
+    if company is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
+
+    db.delete(company)
+    db.commit()
 
 
 @router.post("/{company_id}/notes", response_model=NoteOut, status_code=status.HTTP_201_CREATED)

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, get_database
 from app.models import Client, ClientAccess, Company, User
-from app.schemas import ClientCreate, ClientOut, CompanyCreate
+from app.schemas import ClientCreate, ClientOut, ClientUpdate, CompanyCreate
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 
@@ -59,6 +59,54 @@ def create_client(
     return client
 
 
+@router.put("/{client_id}", response_model=ClientOut)
+def update_client(
+    client_id: int,
+    payload: ClientUpdate,
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> Client:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can update clients")
+
+    client = db.query(Client).filter(Client.id == client_id).one_or_none()
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(client, field, value)
+
+    db.commit()
+    db.refresh(client)
+
+    client = (
+        db.query(Client)
+        .options(joinedload(Client.companies).joinedload(Company.client))
+        .filter(Client.id == client_id)
+        .one()
+    )
+    return client
+
+
+@router.delete("/{client_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_client(
+    client_id: int,
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    if current_user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can delete clients")
+
+    client = db.query(Client).filter(Client.id == client_id).one_or_none()
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+
+    db.query(ClientAccess).filter(ClientAccess.client_id == client_id).delete(synchronize_session=False)
+    db.query(User).filter(User.client_id == client_id).update({User.client_id: None}, synchronize_session=False)
+    db.delete(client)
+    db.commit()
+
+
 @router.get("/{client_id}", response_model=ClientOut)
 def get_client(client_id: int, db: Session = Depends(get_database), current_user: User = Depends(get_current_user)) -> Client:
     allowed_ids = _allowed_client_ids(db, current_user)
@@ -88,6 +136,9 @@ def create_company_under_client(
 ) -> Client:
     if current_user.role != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can create companies")
+
+    if payload.client_id is not None and payload.client_id != client_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Client mismatch")
 
     client = db.query(Client).filter(Client.id == client_id).one_or_none()
     if client is None:

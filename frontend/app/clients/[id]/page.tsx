@@ -30,17 +30,6 @@ type Company = {
   report_requirements: ReportRequirement[];
 };
 
-type CompanyCreatePayload = {
-  name: string;
-  status: string;
-  industry: string;
-  contact_email: string;
-  contact_phone: string;
-  address: string;
-  cra_business_number: string;
-  revqc_neq_number: string;
-};
-
 type ClientDetail = {
   id: number;
   name: string;
@@ -52,6 +41,15 @@ type ClientDetail = {
   companies: Company[];
 };
 
+type ClientForm = {
+  name: string;
+  status: string;
+  industry: string;
+  contact_email: string;
+  contact_phone: string;
+  address: string;
+};
+
 export default function ClientDetailPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -60,17 +58,15 @@ export default function ClientDetailPage() {
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showCompanyForm, setShowCompanyForm] = useState(false);
-  const [creatingCompany, setCreatingCompany] = useState(false);
-  const [newCompany, setNewCompany] = useState<CompanyCreatePayload>({
+  const [savingClient, setSavingClient] = useState(false);
+  const [deletingClient, setDeletingClient] = useState(false);
+  const [clientForm, setClientForm] = useState<ClientForm>({
     name: "",
     status: "Currently Active",
     industry: "",
     contact_email: "",
     contact_phone: "",
     address: "",
-    cra_business_number: "",
-    revqc_neq_number: "",
   });
 
   const sortedCompanies = useMemo(() => client?.companies ?? [], [client]);
@@ -112,6 +108,14 @@ export default function ClientDetailPage() {
 
         const clientData: ClientDetail = await response.json();
         setClient(clientData);
+        setClientForm({
+          name: clientData.name,
+          status: clientData.status,
+          industry: clientData.industry ?? "",
+          contact_email: clientData.contact_email ?? "",
+          contact_phone: clientData.contact_phone ?? "",
+          address: clientData.address ?? "",
+        });
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : "Unable to load client detail");
       } finally {
@@ -122,7 +126,7 @@ export default function ClientDetailPage() {
     void loadClient();
   }, [clientId, router]);
 
-  async function handleCompanySubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleClientSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const token = window.localStorage.getItem("simplify_access_token");
     if (!token || role !== "admin") {
@@ -130,49 +134,76 @@ export default function ClientDetailPage() {
     }
 
     try {
-      setCreatingCompany(true);
+      setSavingClient(true);
       setError(null);
 
-      const response = await fetch(`${apiBaseUrl}/clients/${clientId}/companies`, {
-        method: "POST",
+      const response = await fetch(`${apiBaseUrl}/clients/${clientId}`, {
+        method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: newCompany.name.trim(),
-          status: newCompany.status,
-          industry: newCompany.industry.trim() || null,
-          contact_email: newCompany.contact_email.trim() || null,
-          contact_phone: newCompany.contact_phone.trim() || null,
-          address: newCompany.address.trim() || null,
-          cra_business_number: newCompany.cra_business_number.trim() || null,
-          revqc_neq_number: newCompany.revqc_neq_number.trim() || null,
+          name: clientForm.name.trim(),
+          status: clientForm.status,
+          industry: clientForm.industry.trim() || null,
+          contact_email: clientForm.contact_email.trim() || null,
+          contact_phone: clientForm.contact_phone.trim() || null,
+          address: clientForm.address.trim() || null,
         }),
       });
 
       if (!response.ok) {
         const payload: { detail?: string } = await response.json().catch(() => ({}));
-        throw new Error(payload.detail ?? "Unable to create company");
+        throw new Error(payload.detail ?? "Unable to save client");
       }
 
       const updatedClient: ClientDetail = await response.json();
       setClient(updatedClient);
-      setNewCompany({
-        name: "",
-        status: "Currently Active",
-        industry: "",
-        contact_email: "",
-        contact_phone: "",
-        address: "",
-        cra_business_number: "",
-        revqc_neq_number: "",
+      setClientForm({
+        name: updatedClient.name,
+        status: updatedClient.status,
+        industry: updatedClient.industry ?? "",
+        contact_email: updatedClient.contact_email ?? "",
+        contact_phone: updatedClient.contact_phone ?? "",
+        address: updatedClient.address ?? "",
       });
-      setShowCompanyForm(false);
-    } catch (companyError) {
-      setError(companyError instanceof Error ? companyError.message : "Unable to create company");
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Unable to save client");
     } finally {
-      setCreatingCompany(false);
+      setSavingClient(false);
+    }
+  }
+
+  async function handleClientDelete() {
+    const token = window.localStorage.getItem("simplify_access_token");
+    if (!token || role !== "admin") {
+      return;
+    }
+
+    if (!window.confirm("Delete this client and all of its linked companies?")) {
+      return;
+    }
+
+    try {
+      setDeletingClient(true);
+      setError(null);
+
+      const response = await fetch(`${apiBaseUrl}/clients/${clientId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!response.ok) {
+        const payload: { detail?: string } = await response.json().catch(() => ({}));
+        throw new Error(payload.detail ?? "Unable to delete client");
+      }
+
+      router.push("/clients/manage");
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Unable to delete client");
+    } finally {
+      setDeletingClient(false);
     }
   }
 
@@ -186,17 +217,15 @@ export default function ClientDetailPage() {
           </h1>
           {client?.contact_phone ? <p className="lede" style={{ marginTop: -8 }}>Phone: {client.contact_phone}</p> : null}
           <p className="lede">
-            This page combines the client profile and the linked companies.
+            Use this page to edit or delete the client record. Companies are managed from the separate companies page.
           </p>
           <div className="actions">
             <Link className="button-secondary" href="/dashboard">
               Back to dashboard
             </Link>
-            {role === "admin" ? (
-              <button className="button-secondary" type="button" onClick={() => setShowCompanyForm((current) => !current)}>
-                Add a company under this client
-              </button>
-            ) : null}
+            <Link className="button-secondary" href="/companies/manage">
+              Manage companies
+            </Link>
           </div>
         </section>
 
@@ -204,91 +233,43 @@ export default function ClientDetailPage() {
 
         {!loading && client ? (
           <div className="section-grid" style={{ marginTop: 24 }}>
-            {role === "admin" && showCompanyForm ? (
-              <article className="panel card" style={{ gridColumn: "1 / -1" }}>
-                <h3>Add a company under this client</h3>
-                <form onSubmit={handleCompanySubmit} style={{ display: "grid", gap: 12 }}>
-                  <div className="section-grid" style={{ marginTop: 0 }}>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>Company name</span>
-                      <input
-                        required
-                        value={newCompany.name}
-                        onChange={(event) => setNewCompany((current) => ({ ...current, name: event.target.value }))}
-                        placeholder="ABC Manufacturing Ltd."
-                      />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>Status</span>
-                      <input
-                        value={newCompany.status}
-                        onChange={(event) => setNewCompany((current) => ({ ...current, status: event.target.value }))}
-                      />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>Industry</span>
-                      <input
-                        value={newCompany.industry}
-                        onChange={(event) => setNewCompany((current) => ({ ...current, industry: event.target.value }))}
-                      />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>Contact email</span>
-                      <input
-                        value={newCompany.contact_email}
-                        onChange={(event) => setNewCompany((current) => ({ ...current, contact_email: event.target.value }))}
-                      />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>Contact phone</span>
-                      <input
-                        value={newCompany.contact_phone}
-                        onChange={(event) => setNewCompany((current) => ({ ...current, contact_phone: event.target.value }))}
-                      />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>Address</span>
-                      <input
-                        value={newCompany.address}
-                        onChange={(event) => setNewCompany((current) => ({ ...current, address: event.target.value }))}
-                      />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>CRA business number</span>
-                      <input
-                        value={newCompany.cra_business_number}
-                        onChange={(event) =>
-                          setNewCompany((current) => ({ ...current, cra_business_number: event.target.value }))
-                        }
-                      />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>RevQc NEQ number</span>
-                      <input
-                        value={newCompany.revqc_neq_number}
-                        onChange={(event) =>
-                          setNewCompany((current) => ({ ...current, revqc_neq_number: event.target.value }))
-                        }
-                      />
-                    </label>
-                  </div>
-                  <button className="button" type="submit" disabled={creatingCompany}>
-                    {creatingCompany ? "Creating..." : "Create company"}
-                  </button>
-                </form>
-              </article>
-            ) : null}
-
-            <article className="panel card" style={{ gridColumn: "1 / -1" }}>
+            <form onSubmit={handleClientSubmit} className="panel card" style={{ gridColumn: "1 / -1", display: "grid", gap: 12 }}>
               <h3>Client profile</h3>
-              <p>Client name: {client.name}</p>
-              <p>Phone: {client.contact_phone ?? "Not set"}</p>
-              <p>Status: {client.status}</p>
-              <p>Industry: {client.industry ?? "Not set"}</p>
-              <p>Contact email: {client.contact_email ?? "Not set"}</p>
-              <p>Contact phone: {client.contact_phone ?? "Not set"}</p>
-              <p style={{ marginBottom: 0 }}>Address: {client.address ?? "Not set"}</p>
-            </article>
+              <div className="section-grid" style={{ marginTop: 0 }}>
+                <label className="field" style={{ marginBottom: 0 }}>
+                  <span>Client name</span>
+                  <input required value={clientForm.name} onChange={(event) => setClientForm((current) => ({ ...current, name: event.target.value }))} />
+                </label>
+                <label className="field" style={{ marginBottom: 0 }}>
+                  <span>Status</span>
+                  <input value={clientForm.status} onChange={(event) => setClientForm((current) => ({ ...current, status: event.target.value }))} />
+                </label>
+                <label className="field" style={{ marginBottom: 0 }}>
+                  <span>Industry</span>
+                  <input value={clientForm.industry} onChange={(event) => setClientForm((current) => ({ ...current, industry: event.target.value }))} />
+                </label>
+                <label className="field" style={{ marginBottom: 0 }}>
+                  <span>Contact email</span>
+                  <input value={clientForm.contact_email} onChange={(event) => setClientForm((current) => ({ ...current, contact_email: event.target.value }))} />
+                </label>
+                <label className="field" style={{ marginBottom: 0 }}>
+                  <span>Contact phone</span>
+                  <input required value={clientForm.contact_phone} onChange={(event) => setClientForm((current) => ({ ...current, contact_phone: event.target.value }))} />
+                </label>
+                <label className="field" style={{ marginBottom: 0 }}>
+                  <span>Address</span>
+                  <input value={clientForm.address} onChange={(event) => setClientForm((current) => ({ ...current, address: event.target.value }))} />
+                </label>
+              </div>
+              <div className="actions" style={{ justifyContent: "space-between" }}>
+                <button className="button" type="submit" disabled={savingClient}>
+                  {savingClient ? "Saving..." : "Save client"}
+                </button>
+                <button className="button-secondary" type="button" onClick={handleClientDelete} disabled={deletingClient}>
+                  {deletingClient ? "Deleting..." : "Delete client"}
+                </button>
+              </div>
+            </form>
 
             <article className="panel card" style={{ gridColumn: "1 / -1" }}>
               <h3>Companies and filing requirements</h3>

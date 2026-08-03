@@ -120,6 +120,14 @@ class ClientOut(BaseModel):
     companies: list[CompanyOut] = Field(default_factory=list)
 
 
+class ClientUpdate(BaseModel):
+    name: str | None = None
+    status: str | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    address: str | None = None
+
+
 class NoteCreate(BaseModel):
     body: str
 
@@ -131,6 +139,7 @@ class NoteUpdate(BaseModel):
 class CompanyCreate(BaseModel):
     name: str
     status: str = "Currently Active"
+    client_id: int | None = None
     industry: str | None = None
     contact_email: str | None = None
     contact_phone: str | None = None
@@ -142,6 +151,7 @@ class CompanyCreate(BaseModel):
 class CompanyUpdate(BaseModel):
     name: str | None = None
     status: str | None = None
+    client_id: int | None = None
     industry: str | None = None
     contact_email: str | None = None
     contact_phone: str | None = None

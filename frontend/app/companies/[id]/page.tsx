@@ -44,6 +44,7 @@ type ReportCatalogItem = {
 };
 
 type CompanyForm = {
+  client_id: string;
   name: string;
   status: string;
   industry: string;
@@ -99,15 +100,18 @@ export default function CompanyDetailPage() {
   const params = useParams<{ id: string }>();
   const companyId = params.id;
   const [company, setCompany] = useState<Company | null>(null);
+  const [clients, setClients] = useState<ClientSummary[]>([]);
   const [reportCatalog, setReportCatalog] = useState<ReportCatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savingReportIds, setSavingReportIds] = useState<number[]>([]);
   const [creatingReport, setCreatingReport] = useState(false);
   const [creatingNote, setCreatingNote] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [form, setForm] = useState<CompanyForm>({
+    client_id: "",
     name: "",
     status: "Currently Active",
     industry: "",
@@ -154,16 +158,27 @@ export default function CompanyDetailPage() {
         }
 
         const me: { role: string } = await meResponse.json();
-        setCanEdit(me.role === "admin");
+        const isAdmin = me.role === "admin";
+        setCanEdit(isAdmin);
 
-        const [companyResponse, catalogResponse] = await Promise.all([
+        const requests: Promise<Response>[] = [
           fetch(`${apiBaseUrl}/companies/${companyId}`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
           fetch(`${apiBaseUrl}/companies/report-catalog`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-        ]);
+        ];
+
+        if (isAdmin) {
+          requests.push(
+            fetch(`${apiBaseUrl}/clients`, {
+              headers: { Authorization: `Bearer ${token}` },
+            }),
+          );
+        }
+
+        const [companyResponse, catalogResponse, clientsResponse] = await Promise.all(requests);
 
         if (!companyResponse.ok) {
           throw new Error("Unable to load company detail");
@@ -177,7 +192,9 @@ export default function CompanyDetailPage() {
         const catalogData: ReportCatalogItem[] = await catalogResponse.json();
         setCompany(companyData);
         setReportCatalog(catalogData);
+        setClients(clientsResponse ? ((await clientsResponse.json()) as ClientSummary[]) : []);
         setForm({
+          client_id: companyData.client?.id?.toString() ?? "",
           name: companyData.name,
           status: companyData.status,
           industry: companyData.industry ?? "",
@@ -233,6 +250,7 @@ export default function CompanyDetailPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          client_id: Number(form.client_id),
           name: form.name.trim(),
           status: form.status,
           industry: form.industry.trim() || null,
@@ -264,6 +282,38 @@ export default function CompanyDetailPage() {
       setError(saveError instanceof Error ? saveError.message : "Unable to save company");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDeleteCompany() {
+    const token = window.localStorage.getItem("simplify_access_token");
+    if (!token || !canEdit) {
+      return;
+    }
+
+    if (!window.confirm("Delete this company and its related reports and notes?")) {
+      return;
+    }
+
+    try {
+      setDeleting(true);
+      setError(null);
+
+      const response = await fetch(`${apiBaseUrl}/companies/${companyId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!response.ok) {
+        const payload: { detail?: string } = await response.json().catch(() => ({}));
+        throw new Error(payload.detail ?? "Unable to delete company");
+      }
+
+      router.push("/companies/manage");
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Unable to delete company");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -455,6 +505,20 @@ export default function CompanyDetailPage() {
                   <h3>Company profile</h3>
                   <div className="section-grid" style={{ marginTop: 0 }}>
                     <label className="field" style={{ marginBottom: 0 }}>
+                      <span>Client</span>
+                      <select
+                        value={form.client_id}
+                        onChange={(event) => setForm((current) => ({ ...current, client_id: event.target.value }))}
+                      >
+                        <option value="">Select a client</option>
+                        {clients.map((client) => (
+                          <option key={client.id} value={client.id}>
+                            {client.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field" style={{ marginBottom: 0 }}>
                       <span>Company name</span>
                       <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
                     </label>
@@ -540,6 +604,9 @@ export default function CompanyDetailPage() {
                 <div className="actions" style={{ gridColumn: "1 / -1", marginTop: 0 }}>
                   <button className="button" type="submit" disabled={saving}>
                     {saving ? "Saving..." : "Save company"}
+                  </button>
+                  <button className="button-secondary" type="button" onClick={() => void handleDeleteCompany()} disabled={deleting}>
+                    {deleting ? "Deleting..." : "Delete company"}
                   </button>
                 </div>
               </form>

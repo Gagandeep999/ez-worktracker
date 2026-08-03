@@ -1,0 +1,239 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+
+type Client = {
+  id: number;
+  name: string;
+  contact_phone: string | null;
+};
+
+type Company = {
+  id: number;
+  name: string;
+  status: string;
+  industry: string | null;
+  client: Client | null;
+};
+
+type CompanyForm = {
+  client_id: string;
+  name: string;
+  status: string;
+  industry: string;
+  contact_email: string;
+  contact_phone: string;
+  address: string;
+  cra_business_number: string;
+  revqc_neq_number: string;
+};
+
+export default function ManageCompaniesPage() {
+  const [clients, setClients] = useState<Client[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState<CompanyForm>({
+    client_id: "",
+    name: "",
+    status: "Currently Active",
+    industry: "",
+    contact_email: "",
+    contact_phone: "",
+    address: "",
+    cra_business_number: "",
+    revqc_neq_number: "",
+  });
+
+  useEffect(() => {
+    const token = window.localStorage.getItem("simplify_access_token");
+    if (!token) {
+      window.location.replace("/login");
+      return;
+    }
+
+    async function loadData() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const [clientsResponse, companiesResponse] = await Promise.all([
+          fetch(`${apiBaseUrl}/clients`, { headers: { Authorization: `Bearer ${token}` } }),
+          fetch(`${apiBaseUrl}/companies`, { headers: { Authorization: `Bearer ${token}` } }),
+        ]);
+
+        if (!clientsResponse.ok) {
+          throw new Error("Unable to load clients");
+        }
+
+        if (!companiesResponse.ok) {
+          throw new Error("Unable to load companies");
+        }
+
+        setClients((await clientsResponse.json()) as Client[]);
+        setCompanies((await companiesResponse.json()) as Company[]);
+      } catch (loadError) {
+        setError(loadError instanceof Error ? loadError.message : "Unable to load companies");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    void loadData();
+  }, []);
+
+  async function handleCreateCompany(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = window.localStorage.getItem("simplify_access_token");
+    if (!token || !form.client_id) {
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError(null);
+
+      const response = await fetch(`${apiBaseUrl}/companies`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          client_id: Number(form.client_id),
+          name: form.name.trim(),
+          status: form.status,
+          industry: form.industry.trim() || null,
+          contact_email: form.contact_email.trim() || null,
+          contact_phone: form.contact_phone.trim() || null,
+          address: form.address.trim() || null,
+          cra_business_number: form.cra_business_number.trim() || null,
+          revqc_neq_number: form.revqc_neq_number.trim() || null,
+        }),
+      });
+
+      if (!response.ok) {
+        const payload: { detail?: string } = await response.json().catch(() => ({}));
+        throw new Error(payload.detail ?? "Unable to create company");
+      }
+
+      const createdCompany: Company = await response.json();
+      setCompanies((current) => [createdCompany, ...current]);
+      setForm({
+        client_id: form.client_id,
+        name: "",
+        status: "Currently Active",
+        industry: "",
+        contact_email: "",
+        contact_phone: "",
+        address: "",
+        cra_business_number: "",
+        revqc_neq_number: "",
+      });
+    } catch (createError) {
+      setError(createError instanceof Error ? createError.message : "Unable to create company");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="page-shell">
+      <div className="frame">
+        <section className="panel hero-main">
+          <div className="eyebrow">Manage Companies</div>
+          <h1 style={{ fontSize: "clamp(2.1rem, 4vw, 3.3rem)" }}>Create companies under an existing client.</h1>
+          <p className="lede">
+            The client selector is required so a company can never exist without an owning client.
+          </p>
+          <div className="actions">
+            <Link className="button-secondary" href="/dashboard">
+              Back to dashboard
+            </Link>
+            <Link className="button-secondary" href="/clients/manage">
+              Manage Clients
+            </Link>
+          </div>
+        </section>
+
+        {error ? <p className="hint" style={{ color: "#a33", marginTop: 20 }}>{error}</p> : null}
+
+        <section className="panel" style={{ marginTop: 24, padding: 24 }}>
+          <h3>Create company</h3>
+          <form onSubmit={handleCreateCompany} style={{ display: "grid", gap: 12 }}>
+            <div className="section-grid" style={{ marginTop: 0 }}>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>Client</span>
+                <select value={form.client_id} onChange={(event) => setForm((current) => ({ ...current, client_id: event.target.value }))}>
+                  <option value="">Select a client</option>
+                  {clients.map((client) => (
+                    <option key={client.id} value={client.id}>
+                      {client.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>Name</span>
+                <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>Status</span>
+                <input value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} />
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>Industry</span>
+                <input value={form.industry} onChange={(event) => setForm((current) => ({ ...current, industry: event.target.value }))} />
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>Contact email</span>
+                <input value={form.contact_email} onChange={(event) => setForm((current) => ({ ...current, contact_email: event.target.value }))} />
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>Contact phone</span>
+                <input value={form.contact_phone} onChange={(event) => setForm((current) => ({ ...current, contact_phone: event.target.value }))} />
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>Address</span>
+                <input value={form.address} onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))} />
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>CRA business number</span>
+                <input value={form.cra_business_number} onChange={(event) => setForm((current) => ({ ...current, cra_business_number: event.target.value }))} />
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>RevQc NEQ number</span>
+                <input value={form.revqc_neq_number} onChange={(event) => setForm((current) => ({ ...current, revqc_neq_number: event.target.value }))} />
+              </label>
+            </div>
+            <button className="button" type="submit" disabled={saving}>
+              {saving ? "Creating..." : "Create company"}
+            </button>
+          </form>
+        </section>
+
+        <section className="panel" style={{ marginTop: 24, padding: 24 }}>
+          <div className="eyebrow">Existing companies</div>
+          {loading ? <p className="lede">Loading companies...</p> : null}
+          {!loading && companies.length === 0 ? <p className="lede">No companies have been created yet.</p> : null}
+          <div className="section-grid" style={{ marginTop: 0 }}>
+            {companies.map((company) => (
+              <Link key={company.id} href={`/companies/${company.id}`} className="client-link">
+                <article className="panel card clickable-card">
+                  <h3>{company.name}</h3>
+                  <p>{company.status}</p>
+                  <p>{company.industry ?? "Industry not set"}</p>
+                  <p>Client: {company.client?.name ?? "Unknown client"}</p>
+                </article>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
