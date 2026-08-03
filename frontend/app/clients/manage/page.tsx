@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -24,11 +25,22 @@ type ClientForm = {
   address: string;
 };
 
+type GeneratedCredentials = {
+  username: string;
+  password: string;
+  user_id: number;
+  client_id: number;
+};
+
 export default function ManageClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [generateOpen, setGenerateOpen] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [credentialClientId, setCredentialClientId] = useState<string>("");
+  const [generatedCredentials, setGeneratedCredentials] = useState<GeneratedCredentials | null>(null);
   const [form, setForm] = useState<ClientForm>({
     name: "",
     status: "Currently Active",
@@ -117,6 +129,40 @@ export default function ManageClientsPage() {
     }
   }
 
+  async function handleGenerateCredentials(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = window.localStorage.getItem("simplify_access_token");
+    if (!token || !credentialClientId) {
+      return;
+    }
+
+    try {
+      setGenerating(true);
+      setError(null);
+
+      const response = await fetch(`${apiBaseUrl}/auth/client-credentials`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ client_id: Number(credentialClientId) }),
+      });
+
+      if (!response.ok) {
+        const payload: { detail?: string } = await response.json().catch(() => ({}));
+        throw new Error(payload.detail ?? "Unable to generate credentials");
+      }
+
+      const credentials: GeneratedCredentials = await response.json();
+      setGeneratedCredentials(credentials);
+    } catch (credentialError) {
+      setError(credentialError instanceof Error ? credentialError.message : "Unable to generate credentials");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
   return (
     <main className="page-shell">
       <div className="frame">
@@ -134,6 +180,9 @@ export default function ManageClientsPage() {
             <Link className="button-secondary" href="/companies/manage">
               Manage Companies
             </Link>
+            <button className="button" type="button" onClick={() => setGenerateOpen(true)}>
+              Generate Credentials
+            </button>
           </div>
         </section>
 
@@ -169,6 +218,66 @@ export default function ManageClientsPage() {
             </button>
           </form>
         </section>
+
+        {generateOpen && typeof document !== "undefined"
+          ? createPortal(
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Generate credentials"
+                className="modal-overlay"
+                onClick={() => setGenerateOpen(false)}
+                style={{ padding: 20 }}
+              >
+                <section
+                  className="panel"
+                  onClick={(event) => event.stopPropagation()}
+                  style={{ width: "min(700px, 100%)", padding: 24, boxShadow: "0 24px 60px rgba(0, 0, 0, 0.22)" }}
+                >
+                  <div className="actions" style={{ justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                    <div>
+                      <div className="eyebrow">Generate client login</div>
+                      <p className="lede" style={{ marginBottom: 0 }}>
+                        Pick a client to create a username and password for them.
+                      </p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleGenerateCredentials} style={{ display: "grid", gap: 12 }}>
+                    <label className="field" style={{ marginBottom: 0 }}>
+                      <span>Client</span>
+                      <select value={credentialClientId} onChange={(event) => setCredentialClientId(event.target.value)}>
+                        <option value="">Select a client</option>
+                        {clients.map((client) => (
+                          <option key={client.id} value={client.id}>
+                            {client.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    {generatedCredentials ? (
+                      <div className="panel" style={{ boxShadow: "none", background: "rgba(255,255,255,0.55)" }}>
+                        <p style={{ marginBottom: 8 }}><strong>Username:</strong> {generatedCredentials.username}</p>
+                        <p style={{ marginBottom: 8 }}><strong>Password:</strong> {generatedCredentials.password}</p>
+                        <p style={{ marginBottom: 0 }}><strong>User ID:</strong> {generatedCredentials.user_id}</p>
+                      </div>
+                    ) : null}
+
+                    <div className="actions" style={{ justifyContent: "space-between", alignItems: "center" }}>
+                      <button className="button" type="submit" disabled={generating}>
+                        {generating ? "Generating..." : "Generate credentials"}
+                      </button>
+                      <button className="button-secondary" type="button" onClick={() => setGenerateOpen(false)}>
+                        Close
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              </div>,
+              document.body,
+            )
+          : null}
 
         <section className="panel" style={{ marginTop: 24, padding: 24 }}>
           <div className="eyebrow">Existing clients</div>
