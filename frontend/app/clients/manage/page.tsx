@@ -175,7 +175,8 @@ export default function ManageClientsPage() {
           {loading ? <p className="lede">Loading clients...</p> : null}
           {!loading && clients.length === 0 ? <p className="lede">No clients have been created yet.</p> : null}
           {clients.length > 0 ? (
-            <div style={{ overflowX: "auto", marginTop: 0 }}>
+            <>
+              <div className="table-only" style={{ overflowX: "auto", marginTop: 0 }}>
               <table className="data-table">
                 <thead>
                   <tr>
@@ -202,7 +203,26 @@ export default function ManageClientsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+
+              <div className="mobile-only" style={{ marginTop: 0 }}>
+                <div className="mobile-record-list">
+                  {clients.map((client) => (
+                    <article key={client.id} className="panel card mobile-record-card">
+                      <h3>
+                        <Link className="table-company-link" href={`/clients/${client.id}`}>
+                          {client.name}
+                        </Link>
+                      </h3>
+                      <p>Status: {client.status}</p>
+                      <p>Contact phone: {client.contact_phone ?? "No phone set"}</p>
+                      <p>Companies: {client.companies.length}</p>
+                      <p>Address: {client.address ?? "Not set"}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </>
           ) : null}
         </section>
       </div>

@@ -103,7 +103,7 @@ export default function DashboardPage() {
           {!loadingCompanies && role === "admin" && companies.length === 0 ? <p className="lede">No companies have been created yet.</p> : null}
           {!loadingCompanies && role !== "admin" && companies.length === 0 ? <p className="lede">No companies are currently assigned to this account.</p> : null}
 
-          <div style={{ overflowX: "auto", marginTop: 0 }}>
+          <div className="table-only" style={{ overflowX: "auto", marginTop: 0 }}>
             <table className="data-table">
               <thead>
                 <tr>
@@ -130,6 +130,24 @@ export default function DashboardPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div className="mobile-only" style={{ marginTop: 0 }}>
+            <div className="mobile-record-list">
+              {companies.map((company) => (
+                <article key={company.id} className="panel card mobile-record-card">
+                  <h3>
+                    <Link className="table-company-link" href={`/companies/${company.id}`}>
+                      {company.name}
+                    </Link>
+                  </h3>
+                  <p>Status: {company.status}</p>
+                  <p>Industry: {company.industry ?? "Industry not set"}</p>
+                  <p>Client: {company.client?.name ?? "Unknown client"}</p>
+                  <p>Client phone: {company.client?.contact_phone ?? "Not set"}</p>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
       </div>

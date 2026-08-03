@@ -109,12 +109,106 @@ input[type="checkbox"] {
   box-shadow: 0 14px 24px rgba(184, 92, 56, 0.14);
 }
 
+.table-only {
+  display: block;
+}
+
+.mobile-only {
+  display: none;
+}
+
+.mobile-record-list {
+  display: grid;
+  gap: 12px;
+}
+
+.mobile-record-card {
+  padding: 18px 20px;
+  min-height: auto;
+}
+
+.mobile-record-card h3 {
+  margin-bottom: 10px;
+}
+
+.mobile-record-card p {
+  margin-bottom: 8px;
+}
+
+@media (max-width: 720px) {
+  .table-only {
+    display: none;
+  }
+
+  .mobile-only {
+    display: block;
+  }
+
+  .data-table {
+    min-width: 100%;
+  }
+}
+
 .obligation-card {
   border: 1px solid var(--border);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.5);
   padding: 16px;
   box-shadow: 0 8px 24px rgba(23, 32, 38, 0.04);
+}
+
+.obligations-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.obligations-list {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.obligation-card-readonly {
+  min-height: auto;
+}
+
+.company-readonly-stack {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.company-readonly-card {
+  min-height: auto;
+}
+
+.company-readonly-card h3 {
+  margin-bottom: 12px;
+}
+
+.company-readonly-list {
+  display: grid;
+  gap: 8px;
+}
+
+.company-readonly-list p {
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.66);
+  line-height: 1.5;
+}
+
+.company-note-item {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.company-mobile-summary {
+  display: none;
 }
 
 .obligation-card-summary {
@@ -169,13 +263,137 @@ input[type="checkbox"] {
   min-height: 48px;
 }
 
+@media (max-width: 1100px) {
+  .obligation-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .obligation-notes-input {
+    grid-column: 1 / -1;
+  }
+
+  .obligation-inline-save {
+    grid-column: 1 / -1;
+    width: fit-content;
+  }
+
+  .obligation-card-summary {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    align-items: start;
+  }
+
+  .obligation-card-details {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .obligation-inline-field {
+    flex: unset;
+  }
+
+  .obligations-list {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
   .obligation-form-grid {
     grid-template-columns: 1fr;
   }
 
+  .obligations-list {
+    grid-template-columns: 1fr;
+  }
+
   .obligation-details-line {
     align-items: stretch;
+  }
+}
+
+@media (max-width: 720px) {
+  .company-readonly-stack {
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  .company-readonly-card {
+    padding: 16px;
+  }
+
+  .company-readonly-card h3 {
+    margin-bottom: 8px;
+    font-size: 1.02rem;
+  }
+
+  .company-readonly-list {
+    gap: 6px;
+  }
+
+  .company-readonly-list p {
+    padding: 10px 11px;
+    font-size: 0.95rem;
+  }
+
+  .company-note-item {
+    padding: 12px 14px;
+  }
+
+  .hero-main {
+    padding: 22px;
+  }
+
+  .hero-main .eyebrow {
+    margin-bottom: 10px;
+    letter-spacing: 0.14em;
+  }
+
+  .hero-main h1 {
+    font-size: clamp(1.9rem, 8vw, 2.5rem) !important;
+    line-height: 1.02;
+    margin-bottom: 14px;
+  }
+
+  .hero-main .lede {
+    margin-bottom: 12px;
+  }
+
+  .hero-main .actions {
+    margin-top: 18px;
+  }
+
+  .hero-main .button,
+  .hero-main .button-secondary {
+    width: 100%;
+  }
+
+  .company-mobile-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 10px 0 14px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.65);
+  }
+
+  .company-mobile-summary div {
+    display: grid;
+    gap: 4px;
+  }
+
+  .company-mobile-summary span {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  .company-mobile-summary strong {
+    font-size: 0.98rem;
+    line-height: 1.35;
   }
 }
 

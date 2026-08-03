@@ -474,6 +474,22 @@ export default function CompanyDetailPage() {
           <h1 style={{ fontSize: "clamp(2.1rem, 4vw, 3.3rem)" }}>
             {loading ? "Loading company..." : company?.name ?? "Company not found"}
           </h1>
+          {!loading && company ? (
+            <div className="company-mobile-summary">
+              <div>
+                <span>Status</span>
+                <strong>{company.status}</strong>
+              </div>
+              <div>
+                <span>Client</span>
+                <strong>{company.client?.name ?? "Not set"}</strong>
+              </div>
+              <div>
+                <span>Phone</span>
+                <strong>{company.client?.contact_phone ?? "Not set"}</strong>
+              </div>
+            </div>
+          ) : null}
           {company?.client ? (
             <p className="lede" style={{ marginTop: -8 }}>
               Under client: {company.client.name}
@@ -654,9 +670,9 @@ export default function CompanyDetailPage() {
                   </div>
                 </form>
 
-                <div style={{ marginTop: 20 }}>
+                <div className="obligations-grid" style={{ marginTop: 20 }}>
                   {company.report_requirements.length === 0 ? <p>No filing obligations have been added yet.</p> : null}
-                  <div style={{ display: "grid", gap: 12 }}>
+                  <div className="obligations-list">
                     {company.report_requirements.map((report) => (
                       <article key={report.id} className="obligation-card">
                         <div className="obligation-card-summary">
@@ -748,63 +764,73 @@ export default function CompanyDetailPage() {
               </article>
             </>
           ) : (
-            <div className="section-grid" style={{ marginTop: 24 }}>
-              <article className="panel card" style={{ gridColumn: "1 / -1" }}>
+            <div className="company-readonly-stack">
+              <article className="panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <h3>Company profile</h3>
-                <p>Status: {company.status}</p>
-                <p>Industry: {company.industry ?? "Not set"}</p>
-                <p>Contact email: {company.contact_email ?? "Not set"}</p>
-                <p>Contact phone: {company.contact_phone ?? "Not set"}</p>
-                <p style={{ marginBottom: 0 }}>Address: {company.address ?? "Not set"}</p>
+                <div className="company-readonly-list">
+                  <p>Status: {company.status}</p>
+                  <p>Industry: {company.industry ?? "Not set"}</p>
+                  <p>Contact email: {company.contact_email ?? "Not set"}</p>
+                  <p>Contact phone: {company.contact_phone ?? "Not set"}</p>
+                  <p>Address: {company.address ?? "Not set"}</p>
+                </div>
               </article>
 
-              <article className="panel card" style={{ gridColumn: "1 / -1" }}>
+              <article className="panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <h3>CRA data</h3>
-                <p>Business number: {company.cra_business_number ?? "Not set"}</p>
-                <p>Corporation key: {company.cra_corporation_key ?? "Not set"}</p>
-                <p>Authorization: {company.cra_authorization ?? "Not set"}</p>
-                <p style={{ marginBottom: 0 }}>Manage corporation: {company.cra_manage_corporation ?? "Not set"}</p>
+                <div className="company-readonly-list">
+                  <p>Business number: {company.cra_business_number ?? "Not set"}</p>
+                  <p>Corporation key: {company.cra_corporation_key ?? "Not set"}</p>
+                  <p>Authorization: {company.cra_authorization ?? "Not set"}</p>
+                  <p>Manage corporation: {company.cra_manage_corporation ?? "Not set"}</p>
+                </div>
               </article>
 
-              <article className="panel card" style={{ gridColumn: "1 / -1" }}>
+              <article className="panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <h3>Revenu Québec data</h3>
-                <p>NEQ number: {company.revqc_neq_number ?? "Not set"}</p>
-                <p>Identification number: {company.revqc_identification_number ?? "Not set"}</p>
-                <p>Express code: {company.revqc_clicsequr_express_code ?? "Not set"}</p>
-                <p>User code: {company.revqc_clicsequr_business_user_code ?? "Not set"}</p>
-                <p>Business password: {company.revqc_clicsequr_business_password ?? "Not set"}</p>
-                <p>Authenticator code: {company.revqc_clicsequr_authenticator_code ?? "Not set"}</p>
-                <p style={{ marginBottom: 0 }}>Authorization: {company.revqc_authorization ?? "Not set"}</p>
+                <div className="company-readonly-list">
+                  <p>NEQ number: {company.revqc_neq_number ?? "Not set"}</p>
+                  <p>Identification number: {company.revqc_identification_number ?? "Not set"}</p>
+                  <p>Express code: {company.revqc_clicsequr_express_code ?? "Not set"}</p>
+                  <p>User code: {company.revqc_clicsequr_business_user_code ?? "Not set"}</p>
+                  <p>Business password: {company.revqc_clicsequr_business_password ?? "Not set"}</p>
+                  <p>Authenticator code: {company.revqc_clicsequr_authenticator_code ?? "Not set"}</p>
+                  <p>Authorization: {company.revqc_authorization ?? "Not set"}</p>
+                </div>
               </article>
 
-              <article className="panel card" style={{ gridColumn: "1 / -1" }}>
+              <article className="panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <h3>Filing obligations</h3>
-                <div style={{ display: "grid", gap: 16 }}>
+                <div className="obligations-grid">
                   {company.report_requirements.length === 0 ? <p>No filing obligations have been added yet.</p> : null}
-                  {company.report_requirements.map((report) => (
-                    <div key={report.id} style={{ paddingBottom: 16, marginBottom: 16, borderBottom: "1px solid var(--border)" }}>
+                  <div className="obligations-list obligations-list-readonly">
+                    {company.report_requirements.map((report) => (
+                      <article key={report.id} className="obligation-card obligation-card-readonly">
                       <p style={{ marginBottom: 4 }}>{report.report_name}</p>
                       <p style={{ marginBottom: 4 }}>
                         {report.authority} · {report.frequency} · {report.is_mandatory ? "Mandatory" : "Optional"} · {report.is_active ? "Active" : "Inactive"}
                       </p>
                       <p style={{ marginBottom: 4 }}>Next due date: {report.next_due_date ?? "Not set"}</p>
                       <p style={{ marginBottom: 0 }}>Notes: {report.notes ?? "None"}</p>
-                    </div>
-                  ))}
+                      </article>
+                    ))}
+                  </div>
                 </div>
               </article>
 
-              <article className="panel card" style={{ gridColumn: "1 / -1" }}>
+              <article className="panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <h3>Notes and work items</h3>
-                {company.notes.length === 0 ? <p>No notes yet.</p> : null}
-                {company.notes.map((note) => (
-                  <div key={note.id} style={{ paddingBottom: 16, marginBottom: 16, borderBottom: "1px solid var(--border)" }}>
-                    <p style={{ marginBottom: 6 }}>{note.body}</p>
-                    <p style={{ marginBottom: 0, color: "var(--muted)" }}>
-                      {note.created_by_username ?? "Unknown user"} · {new Date(note.created_at).toLocaleString()}
-                    </p>
-                  </div>
-                ))}
+                <div className="company-readonly-list">
+                  {company.notes.length === 0 ? <p>No notes yet.</p> : null}
+                  {company.notes.map((note) => (
+                    <div key={note.id} className="company-note-item">
+                      <p style={{ marginBottom: 6 }}>{note.body}</p>
+                      <p style={{ marginBottom: 0, color: "var(--muted)" }}>
+                        {note.created_by_username ?? "Unknown user"} · {new Date(note.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </article>
             </div>
           )
