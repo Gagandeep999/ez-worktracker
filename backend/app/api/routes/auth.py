@@ -3,6 +3,7 @@ import string
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_database
@@ -27,7 +28,8 @@ def _generate_password() -> str:
 
 @router.post("/login", response_model=Token)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_database)) -> Token:
-    user = db.query(User).filter(User.username == form_data.username, User.is_active.is_(True)).one_or_none()
+    username = form_data.username.strip()
+    user = db.query(User).filter(func.lower(User.username) == username.lower(), User.is_active.is_(True)).one_or_none()
     if user is None or not verify_password(form_data.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect username or password")
 

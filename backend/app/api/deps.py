@@ -2,6 +2,7 @@ from collections.abc import Generator
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy import func
 from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
@@ -30,7 +31,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     except JWTError as exc:
         raise credentials_exception from exc
 
-    user = db.query(User).filter(User.username == username, User.is_active.is_(True)).one_or_none()
+    user = db.query(User).filter(func.lower(User.username) == username.lower(), User.is_active.is_(True)).one_or_none()
     if user is None:
         raise credentials_exception
     return user
