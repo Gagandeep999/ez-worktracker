@@ -220,18 +220,36 @@ export default function ManageCompaniesPage() {
           <div className="eyebrow">Existing companies</div>
           {loading ? <p className="lede">Loading companies...</p> : null}
           {!loading && companies.length === 0 ? <p className="lede">No companies have been created yet.</p> : null}
-          <div className="section-grid" style={{ marginTop: 0 }}>
-            {companies.map((company) => (
-              <Link key={company.id} href={`/companies/${company.id}`} className="client-link">
-                <article className="panel card clickable-card">
-                  <h3>{company.name}</h3>
-                  <p>{company.status}</p>
-                  <p>{company.industry ?? "Industry not set"}</p>
-                  <p>Client: {company.client?.name ?? "Unknown client"}</p>
-                </article>
-              </Link>
-            ))}
-          </div>
+          {companies.length > 0 ? (
+            <div style={{ overflowX: "auto", marginTop: 0 }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th>Status</th>
+                    <th>Industry</th>
+                    <th>Client</th>
+                    <th>Client Phone</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {companies.map((company) => (
+                    <tr key={company.id}>
+                      <td>
+                        <Link className="table-company-link" href={`/companies/${company.id}`}>
+                          {company.name}
+                        </Link>
+                      </td>
+                      <td>{company.status}</td>
+                      <td>{company.industry ?? "Industry not set"}</td>
+                      <td>{company.client?.name ?? "Unknown client"}</td>
+                      <td>{company.client?.contact_phone ?? "Not set"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </section>
       </div>
     </main>

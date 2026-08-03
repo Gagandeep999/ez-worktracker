@@ -174,18 +174,36 @@ export default function ManageClientsPage() {
           <div className="eyebrow">Existing clients</div>
           {loading ? <p className="lede">Loading clients...</p> : null}
           {!loading && clients.length === 0 ? <p className="lede">No clients have been created yet.</p> : null}
-          <div className="section-grid" style={{ marginTop: 0 }}>
-            {clients.map((client) => (
-              <Link key={client.id} href={`/clients/${client.id}`} className="client-link">
-                <article className="panel card clickable-card">
-                  <h3>{client.name}</h3>
-                  <p>{client.status}</p>
-                  <p>{client.contact_phone ?? "No phone set"}</p>
-                  <p>{client.companies.length} companies linked</p>
-                </article>
-              </Link>
-            ))}
-          </div>
+          {clients.length > 0 ? (
+            <div style={{ overflowX: "auto", marginTop: 0 }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Client</th>
+                    <th>Status</th>
+                    <th>Contact Phone</th>
+                    <th>Companies</th>
+                    <th>Address</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {clients.map((client) => (
+                    <tr key={client.id}>
+                      <td>
+                        <Link className="table-company-link" href={`/clients/${client.id}`}>
+                          {client.name}
+                        </Link>
+                      </td>
+                      <td>{client.status}</td>
+                      <td>{client.contact_phone ?? "No phone set"}</td>
+                      <td>{client.companies.length}</td>
+                      <td>{client.address ?? "Not set"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </section>
       </div>
     </main>

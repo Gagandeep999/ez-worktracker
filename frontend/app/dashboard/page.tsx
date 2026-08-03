@@ -118,7 +118,7 @@ export default function DashboardPage() {
                 {companies.map((company) => (
                   <tr key={company.id}>
                     <td>
-                      <Link href={`/companies/${company.id}`}>
+                      <Link className="table-company-link" href={`/companies/${company.id}`}>
                         {company.name}
                       </Link>
                     </td>

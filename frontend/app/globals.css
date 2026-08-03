@@ -84,6 +84,31 @@ input[type="checkbox"] {
   color: var(--muted);
 }
 
+.table-company-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 92, 56, 0.22);
+  background: linear-gradient(135deg, rgba(184, 92, 56, 0.14), rgba(224, 148, 90, 0.22));
+  color: var(--accent-strong);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 10px 20px rgba(184, 92, 56, 0.08);
+}
+
+.table-company-link::after {
+  content: "↗";
+  font-size: 0.9em;
+  line-height: 1;
+}
+
+.table-company-link:hover {
+  border-color: rgba(184, 92, 56, 0.38);
+  box-shadow: 0 14px 24px rgba(184, 92, 56, 0.14);
+}
+
 .obligation-card {
   border: 1px solid var(--border);
   border-radius: 22px;
