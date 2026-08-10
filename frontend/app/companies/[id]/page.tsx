@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, type ReactNode } from "react";
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
@@ -100,21 +100,27 @@ type NoteForm = {
 function CollapsibleSection({
   title,
   children,
-  className,
-  style,
+  open,
+  onToggle,
+  description,
 }: {
   title: string;
-  children: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
+  children: ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  description?: string;
 }) {
   return (
-    <details className={className} style={style}>
-      <summary style={{ cursor: "pointer", listStyle: "none", fontSize: "1.05rem", fontWeight: 600 }}>
-        {title}
-      </summary>
-      <div style={{ marginTop: 16 }}>{children}</div>
-    </details>
+    <div className="accordion-card">
+      <button className="accordion-trigger" type="button" onClick={onToggle} aria-expanded={open}>
+        <span className="accordion-trigger-copy">
+          <span className="accordion-title">{title}</span>
+          {description ? <span className="accordion-description">{description}</span> : null}
+        </span>
+        <span className={`accordion-chevron${open ? " is-open" : ""}`}>⌄</span>
+      </button>
+      {open ? <div className="accordion-content">{children}</div> : null}
+    </div>
   );
 }
 
@@ -133,6 +139,13 @@ export default function CompanyDetailPage() {
   const [creatingReport, setCreatingReport] = useState(false);
   const [creatingNote, setCreatingNote] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
+  const [openSections, setOpenSections] = useState({
+    profile: false,
+    cra: false,
+    revqc: false,
+    obligations: false,
+    notes: false,
+  });
   const [form, setForm] = useState<CompanyForm>({
     client_id: "",
     name: "",
@@ -160,6 +173,13 @@ export default function CompanyDetailPage() {
     notes: "",
   });
   const [newNote, setNewNote] = useState<NoteForm>({ body: "" });
+
+  function toggleSection(section: keyof typeof openSections) {
+    setOpenSections((current) => ({
+      ...current,
+      [section]: !current[section],
+    }));
+  }
 
   useEffect(() => {
     const token = window.localStorage.getItem("simplify_access_token");
@@ -543,9 +563,14 @@ export default function CompanyDetailPage() {
           canEdit ? (
             <>
               <form onSubmit={handleSubmit} className="section-grid" style={{ marginTop: 24 }}>
-                <article className="panel card" style={{ gridColumn: "1 / -1" }}>
-                  <CollapsibleSection title="Company profile">
-                  <div className="section-grid" style={{ marginTop: 0 }}>
+                <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
+                  <CollapsibleSection
+                    title="Company profile"
+                    open={openSections.profile}
+                    onToggle={() => toggleSection("profile")}
+                    description="Basic company identity and contact info"
+                  >
+                  <div className="section-grid accordion-inner-grid">
                     <label className="field" style={{ marginBottom: 0 }}>
                       <span>Client</span>
                       <select
@@ -563,10 +588,6 @@ export default function CompanyDetailPage() {
                     <label className="field" style={{ marginBottom: 0 }}>
                       <span>Company name</span>
                       <input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>Corporation number</span>
-                      <input value={form.corporation_number} onChange={(event) => setForm((current) => ({ ...current, corporation_number: event.target.value }))} />
                     </label>
                     <label className="field" style={{ marginBottom: 0 }}>
                       <span>Status</span>
@@ -592,12 +613,21 @@ export default function CompanyDetailPage() {
                   </CollapsibleSection>
                 </article>
 
-                <article className="panel card" style={{ gridColumn: "1 / -1" }}>
-                  <CollapsibleSection title="CRA data">
-                  <div className="section-grid" style={{ marginTop: 0 }}>
+                <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
+                  <CollapsibleSection
+                    title="CRA data"
+                    open={openSections.cra}
+                    onToggle={() => toggleSection("cra")}
+                    description="Business and authorization credentials"
+                  >
+                  <div className="section-grid accordion-inner-grid">
                     <label className="field" style={{ marginBottom: 0 }}>
                       <span>CRA business number</span>
                       <input value={form.cra_business_number} onChange={(event) => setForm((current) => ({ ...current, cra_business_number: event.target.value }))} />
+                    </label>
+                    <label className="field" style={{ marginBottom: 0 }}>
+                      <span>CRA corporation number</span>
+                      <input value={form.corporation_number} onChange={(event) => setForm((current) => ({ ...current, corporation_number: event.target.value }))} />
                     </label>
                     <label className="field" style={{ marginBottom: 0 }}>
                       <span>CRA corporation key</span>
@@ -615,9 +645,14 @@ export default function CompanyDetailPage() {
                   </CollapsibleSection>
                 </article>
 
-                <article className="panel card" style={{ gridColumn: "1 / -1" }}>
-                  <CollapsibleSection title="Revenu Québec data">
-                  <div className="section-grid" style={{ marginTop: 0 }}>
+                <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
+                  <CollapsibleSection
+                    title="Revenu Québec data"
+                    open={openSections.revqc}
+                    onToggle={() => toggleSection("revqc")}
+                    description="Identification and authorization credentials"
+                  >
+                  <div className="section-grid accordion-inner-grid">
                     <label className="field" style={{ marginBottom: 0 }}>
                       <span>RevQc NEQ number</span>
                       <input value={form.revqc_neq_number} onChange={(event) => setForm((current) => ({ ...current, revqc_neq_number: event.target.value }))} />
@@ -660,14 +695,19 @@ export default function CompanyDetailPage() {
                 </div>
               </form>
 
-              <article className="panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
-                <CollapsibleSection title="Filing obligations">
+              <article className="accordion-card panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
+                <CollapsibleSection
+                  title="Filing obligations"
+                  open={openSections.obligations}
+                  onToggle={() => toggleSection("obligations")}
+                  description="Manage report due dates and notes"
+                >
                   <p className="lede" style={{ marginBottom: 16 }}>
                     Choose a report from the catalog, set the next due date, and save notes for the next filing cycle.
                   </p>
 
-                  <form onSubmit={handleReportCreate} className="panel" style={{ padding: 16, boxShadow: "none" }}>
-                    <div className="obligation-form-grid" style={{ marginTop: 0 }}>
+                  <form onSubmit={handleReportCreate} className="panel accordion-subpanel" >
+                    <div className="obligation-form-grid">
                       <label className="field" style={{ marginBottom: 0 }}>
                         <span>Report title</span>
                         <select value={newReport.report_name} onChange={(event) => setNewReport((current) => ({ ...current, report_name: event.target.value }))}>
@@ -764,8 +804,13 @@ export default function CompanyDetailPage() {
                 </CollapsibleSection>
               </article>
 
-              <article className="panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
-                <CollapsibleSection title="Notes and work items">
+              <article className="accordion-card panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
+                <CollapsibleSection
+                  title="Notes and work items"
+                  open={openSections.notes}
+                  onToggle={() => toggleSection("notes")}
+                  description="Capture follow-ups and internal tasks"
+                >
                   <p className="lede" style={{ marginBottom: 16 }}>
                     Keep the conversation history and follow-up tasks here for this company.
                   </p>
@@ -800,12 +845,16 @@ export default function CompanyDetailPage() {
             </>
           ) : (
             <div className="company-readonly-stack">
-              <article className="panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
-                <CollapsibleSection title="Company profile">
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection
+                  title="Company profile"
+                  open={openSections.profile}
+                  onToggle={() => toggleSection("profile")}
+                  description="Basic company identity and contact info"
+                >
                   <div className="company-readonly-list">
                     <p>Status: {company.status}</p>
                     <p>Industry: {company.industry ?? "Not set"}</p>
-                    <p>Corporation number: {company.corporation_number ?? "Not set"}</p>
                     <p>Contact email: {company.contact_email ?? "Not set"}</p>
                     <p>Contact phone: {company.contact_phone ?? "Not set"}</p>
                     <p>Address: {company.address ?? "Not set"}</p>
@@ -813,10 +862,16 @@ export default function CompanyDetailPage() {
                 </CollapsibleSection>
               </article>
 
-              <article className="panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
-                <CollapsibleSection title="CRA data">
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection
+                  title="CRA data"
+                  open={openSections.cra}
+                  onToggle={() => toggleSection("cra")}
+                  description="Business and authorization credentials"
+                >
                   <div className="company-readonly-list">
                     <p>Business number: {company.cra_business_number ?? "Not set"}</p>
+                    <p>CRA corporation number: {company.corporation_number ?? "Not set"}</p>
                     <p>Corporation key: {company.cra_corporation_key ?? "Not set"}</p>
                     <p>Authorization: {company.cra_authorization ?? "Not set"}</p>
                     <p>Manage corporation: {company.cra_manage_corporation ?? "Not set"}</p>
@@ -824,8 +879,13 @@ export default function CompanyDetailPage() {
                 </CollapsibleSection>
               </article>
 
-              <article className="panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
-                <CollapsibleSection title="Revenu Québec data">
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection
+                  title="Revenu Québec data"
+                  open={openSections.revqc}
+                  onToggle={() => toggleSection("revqc")}
+                  description="Identification and authorization credentials"
+                >
                   <div className="company-readonly-list">
                     <p>NEQ number: {company.revqc_neq_number ?? "Not set"}</p>
                     <p>Identification number: {company.revqc_identification_number ?? "Not set"}</p>
@@ -838,8 +898,13 @@ export default function CompanyDetailPage() {
                 </CollapsibleSection>
               </article>
 
-              <article className="panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
-                <CollapsibleSection title="Filing obligations">
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection
+                  title="Filing obligations"
+                  open={openSections.obligations}
+                  onToggle={() => toggleSection("obligations")}
+                  description="Report schedule and notes"
+                >
                   <div className="obligations-grid">
                     {company.report_requirements.length === 0 ? <p>No filing obligations have been added yet.</p> : null}
                     <div className="obligations-list obligations-list-readonly">
@@ -858,8 +923,13 @@ export default function CompanyDetailPage() {
                 </CollapsibleSection>
               </article>
 
-              <article className="panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
-                <CollapsibleSection title="Notes and work items">
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection
+                  title="Notes and work items"
+                  open={openSections.notes}
+                  onToggle={() => toggleSection("notes")}
+                  description="Conversation history and work items"
+                >
                   <div className="company-readonly-list">
                     {company.notes.length === 0 ? <p>No notes yet.</p> : null}
                     {company.notes.map((note) => (

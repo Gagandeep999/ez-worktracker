@@ -638,6 +638,81 @@ h1 {
   min-height: 120px;
 }
 
+.accordion-card.card {
+  min-height: auto;
+  padding: 16px 18px;
+}
+
+.accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.accordion-trigger-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.accordion-title {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.accordion-description {
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.accordion-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 92, 56, 0.22);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--accent-strong);
+  font-size: 1.1rem;
+  line-height: 1;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.accordion-chevron.is-open {
+  transform: rotate(180deg);
+  background: rgba(184, 92, 56, 0.1);
+}
+
+.accordion-trigger:hover .accordion-chevron {
+  border-color: rgba(184, 92, 56, 0.42);
+}
+
+.accordion-content {
+  margin-top: 14px;
+}
+
+.accordion-subpanel {
+  padding: 16px;
+  margin: 0;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.accordion-inner-grid {
+  margin-top: 0;
+}
+
 .hint {
   margin-top: 14px;
   font-size: 0.92rem;
