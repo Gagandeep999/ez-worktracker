@@ -526,25 +526,35 @@ h1 {
   min-height: 48px;
   padding: 0 18px;
   border-radius: 999px;
-  border: 1px solid transparent;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  border: 1px solid rgba(23, 32, 38, 0.16);
+  background: transparent;
+  color: var(--text);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
 
 .button {
-  background: var(--accent);
-  color: white;
-  box-shadow: 0 14px 28px rgba(184, 92, 56, 0.24);
+  border-color: rgba(184, 92, 56, 0.34);
+  color: var(--accent-strong);
 }
 
 .button-secondary {
-  background: transparent;
   border-color: var(--border);
-  color: var(--text);
+  color: var(--muted);
 }
 
 .button:hover,
 .button-secondary:hover {
   transform: translateY(-1px);
+  background: rgba(184, 92, 56, 0.08);
+  border-color: rgba(184, 92, 56, 0.3);
+  box-shadow: 0 10px 18px rgba(23, 32, 38, 0.08);
+}
+
+.button:focus-visible,
+.button-secondary:focus-visible,
+.accordion-trigger:focus-visible {
+  outline: 2px solid rgba(184, 92, 56, 0.45);
+  outline-offset: 2px;
 }
 
 .client-link {
@@ -643,6 +653,34 @@ h1 {
   padding: 16px 18px;
 }
 
+.accordion-card .actions {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  justify-content: flex-end;
+}
+
+.accordion-card .actions .button-secondary {
+  margin-left: auto;
+}
+
+.company-sticky-actions {
+  position: sticky;
+  top: 16px;
+  z-index: 10;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  margin-bottom: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgba(255, 250, 242, 0.92);
+  box-shadow: 0 14px 30px rgba(23, 32, 38, 0.08);
+  backdrop-filter: blur(10px);
+}
+
 .accordion-trigger {
   width: 100%;
   display: flex;
@@ -736,5 +774,21 @@ h1 {
 
   .hero-main {
     padding: 28px;
+  }
+
+  .company-sticky-actions {
+    top: 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .company-sticky-actions {
+    justify-content: stretch;
+    flex-direction: column;
+  }
+
+  .company-sticky-actions .button,
+  .company-sticky-actions .button-secondary {
+    width: 100%;
   }
 }

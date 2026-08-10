@@ -562,7 +562,16 @@ export default function CompanyDetailPage() {
         {!loading && company ? (
           canEdit ? (
             <>
-              <form onSubmit={handleSubmit} className="section-grid" style={{ marginTop: 24 }}>
+              <div className="company-sticky-actions">
+                <button className="button" type="submit" form="company-detail-form" disabled={saving}>
+                  {saving ? "Saving..." : "Save company"}
+                </button>
+                <button className="button-secondary" type="button" onClick={() => void handleDeleteCompany()} disabled={deleting}>
+                  {deleting ? "Deleting..." : "Delete company"}
+                </button>
+              </div>
+
+              <form id="company-detail-form" onSubmit={handleSubmit} className="section-grid" style={{ marginTop: 24 }}>
                 <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
                   <CollapsibleSection
                     title="Company profile"
@@ -685,14 +694,6 @@ export default function CompanyDetailPage() {
                   </CollapsibleSection>
                 </article>
 
-                <div className="actions" style={{ gridColumn: "1 / -1", marginTop: 0 }}>
-                  <button className="button" type="submit" disabled={saving}>
-                    {saving ? "Saving..." : "Save company"}
-                  </button>
-                  <button className="button-secondary" type="button" onClick={() => void handleDeleteCompany()} disabled={deleting}>
-                    {deleting ? "Deleting..." : "Delete company"}
-                  </button>
-                </div>
               </form>
 
               <article className="accordion-card panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
