@@ -88,6 +88,7 @@ def create_company(
     company = Company(
         client_id=payload.client_id,
         name=payload.name,
+        corporation_number=payload.corporation_number,
         status=payload.status,
         industry=payload.industry,
         contact_email=payload.contact_email,

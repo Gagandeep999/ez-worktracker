@@ -147,6 +147,7 @@ def create_company_under_client(
     company = Company(
         client_id=client_id,
         name=payload.name,
+        corporation_number=payload.corporation_number,
         status=payload.status,
         industry=payload.industry,
         contact_email=payload.contact_email,

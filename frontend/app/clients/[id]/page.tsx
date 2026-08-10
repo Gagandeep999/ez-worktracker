@@ -19,6 +19,7 @@ type ReportRequirement = {
 type Company = {
   id: number;
   name: string;
+  corporation_number: string | null;
   status: string;
   industry: string | null;
   contact_email: string | null;
@@ -277,6 +278,7 @@ export default function ClientDetailPage() {
               {sortedCompanies.map((company) => (
                 <div key={company.id} style={{ marginBottom: 24 }}>
                   <h4 style={{ marginBottom: 8 }}>{company.name}</h4>
+                  <p>Corporation number: {company.corporation_number ?? "Not set"}</p>
                   <p>Status: {company.status}</p>
                   <p>Industry: {company.industry ?? "Not set"}</p>
                   <p>CRA business number: {company.cra_business_number ?? "Not set"}</p>

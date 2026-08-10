@@ -1,11 +1,11 @@
 services:
   - type: web
     name: simplify-backend
-    env: python
+    runtime: python
     region: oregon
     plan: free
-    buildCommand: "pip install -r <(python -m pip install -e .)"
-    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    buildCommand: "pip install -e ."
+    startCommand: "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9

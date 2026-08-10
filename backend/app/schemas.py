@@ -50,6 +50,7 @@ class CompanyOut(BaseModel):
     id: int
     client_id: int
     name: str
+    corporation_number: str | None = None
     status: str
     industry: str | None = None
     contact_email: str | None = None
@@ -138,6 +139,7 @@ class NoteUpdate(BaseModel):
 
 class CompanyCreate(BaseModel):
     name: str
+    corporation_number: str | None = None
     status: str = "Currently Active"
     client_id: int | None = None
     industry: str | None = None
@@ -150,6 +152,7 @@ class CompanyCreate(BaseModel):
 
 class CompanyUpdate(BaseModel):
     name: str | None = None
+    corporation_number: str | None = None
     status: str | None = None
     client_id: int | None = None
     industry: str | None = None

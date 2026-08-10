@@ -9,6 +9,7 @@ const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:800
 type Company = {
   id: number;
   name: string;
+  corporation_number: string | null;
   status: string;
   industry: string | null;
   contact_phone: string | null;
@@ -108,8 +109,6 @@ export default function DashboardPage() {
               <thead>
                 <tr>
                   <th>Company</th>
-                  <th>Status</th>
-                  <th>Industry</th>
                   <th>Client</th>
                   <th>Client Phone</th>
                 </tr>
@@ -122,8 +121,6 @@ export default function DashboardPage() {
                         {company.name}
                       </Link>
                     </td>
-                    <td>{company.status}</td>
-                    <td>{company.industry ?? "Industry not set"}</td>
                     <td>{company.client?.name ?? "Unknown client"}</td>
                     <td>{company.client?.contact_phone ?? "Not set"}</td>
                   </tr>
@@ -141,6 +138,7 @@ export default function DashboardPage() {
                       {company.name}
                     </Link>
                   </h3>
+                  <p>Corporation number: {company.corporation_number ?? "Not set"}</p>
                   <p>Status: {company.status}</p>
                   <p>Industry: {company.industry ?? "Industry not set"}</p>
                   <p>Client: {company.client?.name ?? "Unknown client"}</p>

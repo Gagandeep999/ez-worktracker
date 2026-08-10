@@ -22,6 +22,7 @@ type Company = {
 type CompanyForm = {
   client_id: string;
   name: string;
+  corporation_number: string;
   status: string;
   industry: string;
   contact_email: string;
@@ -40,6 +41,7 @@ export default function ManageCompaniesPage() {
   const [form, setForm] = useState<CompanyForm>({
     client_id: "",
     name: "",
+    corporation_number: "",
     status: "Currently Active",
     industry: "",
     contact_email: "",
@@ -106,6 +108,7 @@ export default function ManageCompaniesPage() {
         body: JSON.stringify({
           client_id: Number(form.client_id),
           name: form.name.trim(),
+          corporation_number: form.corporation_number.trim() || null,
           status: form.status,
           industry: form.industry.trim() || null,
           contact_email: form.contact_email.trim() || null,
@@ -126,6 +129,7 @@ export default function ManageCompaniesPage() {
       setForm({
         client_id: form.client_id,
         name: "",
+        corporation_number: "",
         status: "Currently Active",
         industry: "",
         contact_email: "",
@@ -182,6 +186,10 @@ export default function ManageCompaniesPage() {
                 <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
               </label>
               <label className="field" style={{ marginBottom: 0 }}>
+                <span>Corporation number</span>
+                <input value={form.corporation_number} onChange={(event) => setForm((current) => ({ ...current, corporation_number: event.target.value }))} />
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
                 <span>Status</span>
                 <input value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} />
               </label>
@@ -227,8 +235,6 @@ export default function ManageCompaniesPage() {
                 <thead>
                   <tr>
                     <th>Company</th>
-                    <th>Status</th>
-                    <th>Industry</th>
                     <th>Client</th>
                     <th>Client Phone</th>
                   </tr>
@@ -241,8 +247,6 @@ export default function ManageCompaniesPage() {
                           {company.name}
                         </Link>
                       </td>
-                      <td>{company.status}</td>
-                      <td>{company.industry ?? "Industry not set"}</td>
                       <td>{company.client?.name ?? "Unknown client"}</td>
                       <td>{company.client?.contact_phone ?? "Not set"}</td>
                     </tr>
