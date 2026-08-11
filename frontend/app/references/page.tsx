@@ -27,6 +27,12 @@ const references = [
     description: "Federal filing portal for corporation-related submissions.",
     link: "https://ised-isde.canada.ca/site/corporations-canada/en/corporations-canada-online-filing-centre",
   },
+  {
+    organization: "REQ",
+    account: "Search for an enterprise",
+    description: "Search for registered enterprises in Quebec.",
+    link: "https://www.registreentreprises.gouv.qc.ca/REQNA/GR/GR03/GR03A71.RechercheRegistre.MVC/GR03A71",
+  }
 ];
 
 export default function ReferencesPage() {
