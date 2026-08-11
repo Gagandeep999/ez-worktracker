@@ -93,6 +93,9 @@ export default function DashboardPage() {
               <Link className="button" href="/companies/manage">
                 Manage Companies
               </Link>
+              <Link className="button-secondary" href="/references">
+                References
+              </Link>
             </div>
           ) : null}
         </section>
