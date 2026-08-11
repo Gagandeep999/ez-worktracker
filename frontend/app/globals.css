@@ -165,11 +165,7 @@ input[type="checkbox"] {
 .obligations-list {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-}
-
-.obligation-card-readonly {
-  min-height: auto;
+  grid-template-columns: 1fr;
 }
 
 .company-readonly-stack {
@@ -292,10 +288,6 @@ input[type="checkbox"] {
   .obligation-inline-field {
     flex: unset;
   }
-
-  .obligations-list {
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  }
 }
 
 @media (max-width: 900px) {
@@ -320,6 +312,10 @@ input[type="checkbox"] {
 
   .company-readonly-card {
     padding: 16px;
+  }
+
+  .obligations-list {
+    grid-template-columns: 1fr;
   }
 
   .company-readonly-card h3 {

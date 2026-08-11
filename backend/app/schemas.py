@@ -113,7 +113,8 @@ class ClientOut(BaseModel):
     id: int
     name: str
     status: str
-    industry: str | None = None
+    date_of_birth: date | None = None
+    sin: str | None = None
     contact_email: str | None = None
     contact_phone: str | None = None
     address: str | None = None
@@ -124,6 +125,8 @@ class ClientOut(BaseModel):
 class ClientUpdate(BaseModel):
     name: str | None = None
     status: str | None = None
+    date_of_birth: date | None = None
+    sin: str | None = None
     contact_email: str | None = None
     contact_phone: str | None = None
     address: str | None = None
@@ -175,6 +178,8 @@ class CompanyUpdate(BaseModel):
 class ClientCreate(BaseModel):
     name: str
     status: str = "Currently Active"
+    date_of_birth: date | None = None
+    sin: str | None = None
     contact_email: str | None = None
     contact_phone: str
     address: str | None = None

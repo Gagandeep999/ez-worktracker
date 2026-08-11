@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState, type ReactNode } from "react";
+import { formatDate, formatPhoneNumber } from "../../lib/formatters";
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
@@ -532,14 +533,14 @@ export default function CompanyDetailPage() {
               </div>
               <div>
                 <span>Phone</span>
-                <strong>{company.client?.contact_phone ?? "Not set"}</strong>
+                <strong>{formatPhoneNumber(company.client?.contact_phone)}</strong>
               </div>
             </div>
           ) : null}
           {company?.client ? (
             <p className="lede" style={{ marginTop: -8 }}>
               Under client: {company.client.name}
-              {company.client.contact_phone ? ` · ${company.client.contact_phone}` : ""}
+              {company.client.contact_phone ? ` · ${formatPhoneNumber(company.client.contact_phone)}` : ""}
             </p>
           ) : null}
           <p className="lede">
@@ -821,7 +822,7 @@ export default function CompanyDetailPage() {
                     <div key={note.id} style={{ paddingBottom: 16, marginBottom: 16, borderBottom: "1px solid var(--border)" }}>
                       <p style={{ marginBottom: 6 }}>{note.body}</p>
                       <p style={{ marginBottom: 0, color: "var(--muted)" }}>
-                        {note.created_by_username ?? "Unknown user"} · {new Date(note.created_at).toLocaleString()}
+                        {note.created_by_username ?? "Unknown user"} · {formatDate(note.created_at)}
                       </p>
                     </div>
                   ))}
@@ -857,7 +858,7 @@ export default function CompanyDetailPage() {
                     <p>Status: {company.status}</p>
                     <p>Industry: {company.industry ?? "Not set"}</p>
                     <p>Contact email: {company.contact_email ?? "Not set"}</p>
-                    <p>Contact phone: {company.contact_phone ?? "Not set"}</p>
+                    <p>Contact phone: {formatPhoneNumber(company.contact_phone)}</p>
                     <p>Address: {company.address ?? "Not set"}</p>
                   </div>
                 </CollapsibleSection>
@@ -915,7 +916,7 @@ export default function CompanyDetailPage() {
                         <p style={{ marginBottom: 4 }}>
                           {report.authority} · {report.frequency} · {report.is_mandatory ? "Mandatory" : "Optional"} · {report.is_active ? "Active" : "Inactive"}
                         </p>
-                        <p style={{ marginBottom: 4 }}>Next due date: {report.next_due_date ?? "Not set"}</p>
+                        <p style={{ marginBottom: 4 }}>Next due date: {formatDate(report.next_due_date)}</p>
                         <p style={{ marginBottom: 0 }}>Notes: {report.notes ?? "None"}</p>
                         </article>
                       ))}
@@ -937,7 +938,7 @@ export default function CompanyDetailPage() {
                       <div key={note.id} className="company-note-item">
                         <p style={{ marginBottom: 6 }}>{note.body}</p>
                         <p style={{ marginBottom: 0, color: "var(--muted)" }}>
-                          {note.created_by_username ?? "Unknown user"} · {new Date(note.created_at).toLocaleString()}
+                          {note.created_by_username ?? "Unknown user"} · {formatDate(note.created_at)}
                         </p>
                       </div>
                     ))}

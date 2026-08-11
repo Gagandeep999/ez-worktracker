@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from datetime import date
 
 from app.core.security import hash_password
 from app.db.base import Base
@@ -25,7 +26,8 @@ def get_or_create_client(db, name: str) -> Client:
     client = Client(
         name=name,
         status="Currently Active",
-        industry="Demo Services",
+        date_of_birth=date(1990, 1, 1),
+        sin="123-456-789",
         contact_email="client@example.com",
         contact_phone="555-0100",
         address="123 Demo Street",

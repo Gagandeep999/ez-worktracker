@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState, type ReactNode } from "react";
+import { formatPhoneNumber } from "../../lib/formatters";
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
@@ -35,7 +36,8 @@ type ClientDetail = {
   id: number;
   name: string;
   status: string;
-  industry: string | null;
+  date_of_birth: string | null;
+  sin: string | null;
   contact_email: string | null;
   contact_phone: string | null;
   address: string | null;
@@ -45,11 +47,39 @@ type ClientDetail = {
 type ClientForm = {
   name: string;
   status: string;
-  industry: string;
+  date_of_birth: string;
+  sin: string;
   contact_email: string;
   contact_phone: string;
   address: string;
 };
+
+function CollapsibleSection({
+  title,
+  children,
+  open,
+  onToggle,
+  description,
+}: {
+  title: string;
+  children: ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  description?: string;
+}) {
+  return (
+    <div className="accordion-card">
+      <button className="accordion-trigger" type="button" onClick={onToggle} aria-expanded={open}>
+        <span className="accordion-trigger-copy">
+          <span className="accordion-title">{title}</span>
+          {description ? <span className="accordion-description">{description}</span> : null}
+        </span>
+        <span className={`accordion-chevron${open ? " is-open" : ""}`}>⌄</span>
+      </button>
+      {open ? <div className="accordion-content">{children}</div> : null}
+    </div>
+  );
+}
 
 export default function ClientDetailPage() {
   const router = useRouter();
@@ -61,16 +91,25 @@ export default function ClientDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [savingClient, setSavingClient] = useState(false);
   const [deletingClient, setDeletingClient] = useState(false);
+  const [openSections, setOpenSections] = useState({ profile: false, personalDetail: false });
   const [clientForm, setClientForm] = useState<ClientForm>({
     name: "",
     status: "Currently Active",
-    industry: "",
+    date_of_birth: "",
+    sin: "",
     contact_email: "",
     contact_phone: "",
     address: "",
   });
 
   const sortedCompanies = useMemo(() => client?.companies ?? [], [client]);
+
+  function toggleSection(section: keyof typeof openSections) {
+    setOpenSections((current) => ({
+      ...current,
+      [section]: !current[section],
+    }));
+  }
 
   useEffect(() => {
     const token = window.localStorage.getItem("simplify_access_token");
@@ -112,7 +151,8 @@ export default function ClientDetailPage() {
         setClientForm({
           name: clientData.name,
           status: clientData.status,
-          industry: clientData.industry ?? "",
+          date_of_birth: clientData.date_of_birth ?? "",
+          sin: clientData.sin ?? "",
           contact_email: clientData.contact_email ?? "",
           contact_phone: clientData.contact_phone ?? "",
           address: clientData.address ?? "",
@@ -147,7 +187,8 @@ export default function ClientDetailPage() {
         body: JSON.stringify({
           name: clientForm.name.trim(),
           status: clientForm.status,
-          industry: clientForm.industry.trim() || null,
+          date_of_birth: clientForm.date_of_birth || null,
+          sin: clientForm.sin.trim() || null,
           contact_email: clientForm.contact_email.trim() || null,
           contact_phone: clientForm.contact_phone.trim() || null,
           address: clientForm.address.trim() || null,
@@ -164,7 +205,8 @@ export default function ClientDetailPage() {
       setClientForm({
         name: updatedClient.name,
         status: updatedClient.status,
-        industry: updatedClient.industry ?? "",
+        date_of_birth: updatedClient.date_of_birth ?? "",
+        sin: updatedClient.sin ?? "",
         contact_email: updatedClient.contact_email ?? "",
         contact_phone: updatedClient.contact_phone ?? "",
         address: updatedClient.address ?? "",
@@ -216,7 +258,7 @@ export default function ClientDetailPage() {
           <h1 style={{ fontSize: "clamp(2.1rem, 4vw, 3.3rem)" }}>
             {loading ? "Loading client..." : client?.name ?? "Client not found"}
           </h1>
-          {client?.contact_phone ? <p className="lede" style={{ marginTop: -8 }}>Phone: {client.contact_phone}</p> : null}
+          {client?.contact_phone ? <p className="lede" style={{ marginTop: -8 }}>Phone: {formatPhoneNumber(client.contact_phone)}</p> : null}
           <p className="lede">
             Use this page to edit or delete the client record. Companies are managed from the separate companies page.
           </p>
@@ -235,34 +277,60 @@ export default function ClientDetailPage() {
         {!loading && client ? (
           <div className="section-grid" style={{ marginTop: 24 }}>
             <form onSubmit={handleClientSubmit} className="panel card" style={{ gridColumn: "1 / -1", display: "grid", gap: 12 }}>
-              <h3>Client profile</h3>
-              <div className="section-grid" style={{ marginTop: 0 }}>
-                <label className="field" style={{ marginBottom: 0 }}>
-                  <span>Client name</span>
-                  <input required value={clientForm.name} onChange={(event) => setClientForm((current) => ({ ...current, name: event.target.value }))} />
-                </label>
-                <label className="field" style={{ marginBottom: 0 }}>
-                  <span>Status</span>
-                  <input value={clientForm.status} onChange={(event) => setClientForm((current) => ({ ...current, status: event.target.value }))} />
-                </label>
-                <label className="field" style={{ marginBottom: 0 }}>
-                  <span>Industry</span>
-                  <input value={clientForm.industry} onChange={(event) => setClientForm((current) => ({ ...current, industry: event.target.value }))} />
-                </label>
-                <label className="field" style={{ marginBottom: 0 }}>
-                  <span>Contact email</span>
-                  <input value={clientForm.contact_email} onChange={(event) => setClientForm((current) => ({ ...current, contact_email: event.target.value }))} />
-                </label>
-                <label className="field" style={{ marginBottom: 0 }}>
-                  <span>Contact phone</span>
-                  <input required value={clientForm.contact_phone} onChange={(event) => setClientForm((current) => ({ ...current, contact_phone: event.target.value }))} />
-                </label>
-                <label className="field" style={{ marginBottom: 0 }}>
-                  <span>Address</span>
-                  <input value={clientForm.address} onChange={(event) => setClientForm((current) => ({ ...current, address: event.target.value }))} />
-                </label>
-              </div>
-              <div className="actions" style={{ justifyContent: "space-between" }}>
+              <CollapsibleSection
+                title="Client profile"
+                open={openSections.profile}
+                onToggle={() => toggleSection("profile")}
+                description="Client identity and contact information"
+              >
+                <div className="section-grid accordion-inner-grid">
+                  <label className="field" style={{ marginBottom: 0 }}>
+                    <span>Client name</span>
+                    <input required value={clientForm.name} onChange={(event) => setClientForm((current) => ({ ...current, name: event.target.value }))} />
+                  </label>
+                  <label className="field" style={{ marginBottom: 0 }}>
+                    <span>Status</span>
+                    <input value={clientForm.status} onChange={(event) => setClientForm((current) => ({ ...current, status: event.target.value }))} />
+                  </label>
+                  <label className="field" style={{ marginBottom: 0 }}>
+                    <span>Contact email</span>
+                    <input value={clientForm.contact_email} onChange={(event) => setClientForm((current) => ({ ...current, contact_email: event.target.value }))} />
+                  </label>
+                  <label className="field" style={{ marginBottom: 0 }}>
+                    <span>Contact phone</span>
+                    <input required value={clientForm.contact_phone} onChange={(event) => setClientForm((current) => ({ ...current, contact_phone: event.target.value }))} />
+                  </label>
+                  <label className="field" style={{ marginBottom: 0 }}>
+                    <span>Address</span>
+                    <input value={clientForm.address} onChange={(event) => setClientForm((current) => ({ ...current, address: event.target.value }))} />
+                  </label>
+                </div>
+              </CollapsibleSection>
+
+              <CollapsibleSection
+                title="Personal detail"
+                open={openSections.personalDetail}
+                onToggle={() => toggleSection("personalDetail")}
+                description="Date of birth and SIN"
+              >
+                <div className="section-grid accordion-inner-grid">
+                  <label className="field" style={{ marginBottom: 0 }}>
+                    <span>Date of birth</span>
+                    <input type="date" value={clientForm.date_of_birth} onChange={(event) => setClientForm((current) => ({ ...current, date_of_birth: event.target.value }))} />
+                  </label>
+                  <label className="field" style={{ marginBottom: 0 }}>
+                    <span>SIN</span>
+                    <input
+                      value={clientForm.sin}
+                      onChange={(event) => setClientForm((current) => ({ ...current, sin: event.target.value }))}
+                      placeholder="999-999-999"
+                      inputMode="numeric"
+                      maxLength={11}
+                    />
+                  </label>
+                </div>
+              </CollapsibleSection>
+              <div className="actions client-actions-row" style={{ justifyContent: "space-between" }}>
                 <button className="button" type="submit" disabled={savingClient}>
                   {savingClient ? "Saving..." : "Save client"}
                 </button>

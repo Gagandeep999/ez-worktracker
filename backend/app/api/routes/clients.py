@@ -44,6 +44,8 @@ def create_client(
     client = Client(
         name=payload.name,
         status=payload.status,
+        date_of_birth=payload.date_of_birth,
+        sin=payload.sin,
         contact_email=payload.contact_email,
         contact_phone=payload.contact_phone,
         address=payload.address,

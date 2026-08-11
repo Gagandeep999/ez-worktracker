@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
+import { formatDate, formatPhoneNumber, formatSin } from "../../lib/formatters";
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
@@ -10,7 +11,8 @@ type Client = {
   id: number;
   name: string;
   status: string;
-  industry: string | null;
+  date_of_birth: string | null;
+  sin: string | null;
   contact_email: string | null;
   contact_phone: string | null;
   address: string | null;
@@ -20,6 +22,8 @@ type Client = {
 type ClientForm = {
   name: string;
   status: string;
+  date_of_birth: string;
+  sin: string;
   contact_email: string;
   contact_phone: string;
   address: string;
@@ -44,6 +48,8 @@ export default function ManageClientsPage() {
   const [form, setForm] = useState<ClientForm>({
     name: "",
     status: "Currently Active",
+    date_of_birth: "",
+    sin: "",
     contact_email: "",
     contact_phone: "",
     address: "",
@@ -102,6 +108,8 @@ export default function ManageClientsPage() {
         body: JSON.stringify({
           name: form.name.trim(),
           status: form.status,
+          date_of_birth: form.date_of_birth || null,
+          sin: form.sin.trim() || null,
           contact_email: form.contact_email.trim() || null,
           contact_phone: form.contact_phone.trim(),
           address: form.address.trim() || null,
@@ -118,6 +126,8 @@ export default function ManageClientsPage() {
       setForm({
         name: "",
         status: "Currently Active",
+        date_of_birth: "",
+        sin: "",
         contact_email: "",
         contact_phone: "",
         address: "",
@@ -199,6 +209,20 @@ export default function ManageClientsPage() {
               <label className="field" style={{ marginBottom: 0 }}>
                 <span>Status</span>
                 <input value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} />
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>Date of birth</span>
+                <input type="date" value={form.date_of_birth} onChange={(event) => setForm((current) => ({ ...current, date_of_birth: event.target.value }))} />
+              </label>
+              <label className="field" style={{ marginBottom: 0 }}>
+                <span>SIN</span>
+                <input
+                  value={form.sin}
+                  onChange={(event) => setForm((current) => ({ ...current, sin: event.target.value }))}
+                  placeholder="999-999-999"
+                  inputMode="numeric"
+                  maxLength={11}
+                />
               </label>
               <label className="field" style={{ marginBottom: 0 }}>
                 <span>Contact email</span>
@@ -291,6 +315,8 @@ export default function ManageClientsPage() {
                   <tr>
                     <th>Client</th>
                     <th>Status</th>
+                    <th>Date of Birth</th>
+                    <th>SIN</th>
                     <th>Contact Phone</th>
                     <th>Companies</th>
                     <th>Address</th>
@@ -305,7 +331,9 @@ export default function ManageClientsPage() {
                         </Link>
                       </td>
                       <td>{client.status}</td>
-                      <td>{client.contact_phone ?? "No phone set"}</td>
+                      <td>{formatDate(client.date_of_birth)}</td>
+                      <td>{formatSin(client.sin)}</td>
+                      <td>{formatPhoneNumber(client.contact_phone)}</td>
                       <td>{client.companies.length}</td>
                       <td>{client.address ?? "Not set"}</td>
                     </tr>
@@ -324,7 +352,9 @@ export default function ManageClientsPage() {
                         </Link>
                       </h3>
                       <p>Status: {client.status}</p>
-                      <p>Contact phone: {client.contact_phone ?? "No phone set"}</p>
+                      <p>Date of birth: {formatDate(client.date_of_birth)}</p>
+                      <p>SIN: {formatSin(client.sin)}</p>
+                      <p>Contact phone: {formatPhoneNumber(client.contact_phone)}</p>
                       <p>Companies: {client.companies.length}</p>
                       <p>Address: {client.address ?? "Not set"}</p>
                     </article>

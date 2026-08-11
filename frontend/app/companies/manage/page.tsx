@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { formatPhoneNumber } from "../../lib/formatters";
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
@@ -248,7 +249,7 @@ export default function ManageCompaniesPage() {
                         </Link>
                       </td>
                       <td>{company.client?.name ?? "Unknown client"}</td>
-                      <td>{company.client?.contact_phone ?? "Not set"}</td>
+                      <td>{formatPhoneNumber(company.client?.contact_phone)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -267,7 +268,7 @@ export default function ManageCompaniesPage() {
                       <p>Status: {company.status}</p>
                       <p>Industry: {company.industry ?? "Industry not set"}</p>
                       <p>Client: {company.client?.name ?? "Unknown client"}</p>
-                      <p>Client phone: {company.client?.contact_phone ?? "Not set"}</p>
+                      <p>Client phone: {formatPhoneNumber(company.client?.contact_phone)}</p>
                     </article>
                   ))}
                 </div>
