@@ -345,7 +345,11 @@ export default function ClientDetailPage() {
               {sortedCompanies.length === 0 ? <p>No companies linked yet.</p> : null}
               {sortedCompanies.map((company) => (
                 <div key={company.id} style={{ marginBottom: 24 }}>
-                  <h4 style={{ marginBottom: 8 }}>{company.name}</h4>
+                  <h4 style={{ marginBottom: 8 }}>
+                    <Link className="table-company-link" href={`/companies/${company.id}`}>
+                      {company.name}
+                    </Link>
+                  </h4>
                   <p>Corporation number: {company.corporation_number ?? "Not set"}</p>
                   <p>Status: {company.status}</p>
                   <p>Industry: {company.industry ?? "Not set"}</p>

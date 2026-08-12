@@ -281,7 +281,7 @@ export default function ManageClientsPage() {
                     </label>
 
                     {generatedCredentials ? (
-                      <div className="panel" style={{ boxShadow: "none", background: "rgba(255,255,255,0.55)" }}>
+                      <div className="panel" style={{ boxShadow: "none", background: "var(--panel)" }}>
                         <p style={{ marginBottom: 8 }}><strong>Username:</strong> {generatedCredentials.username}</p>
                         <p style={{ marginBottom: 8 }}><strong>Password:</strong> {generatedCredentials.password}</p>
                         <p style={{ marginBottom: 0 }}><strong>User ID:</strong> {generatedCredentials.user_id}</p>

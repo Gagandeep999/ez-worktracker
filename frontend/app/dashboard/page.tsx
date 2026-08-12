@@ -125,7 +125,15 @@ export default function DashboardPage() {
                         {company.name}
                       </Link>
                     </td>
-                    <td>{company.client?.name ?? "Unknown client"}</td>
+                    <td>
+                      {company.client ? (
+                        <Link className="table-company-link" href={`/clients/${company.client.id}`}>
+                          {company.client.name}
+                        </Link>
+                      ) : (
+                        "Unknown client"
+                      )}
+                    </td>
                     <td>{formatPhoneNumber(company.client?.contact_phone)}</td>
                   </tr>
                 ))}
@@ -145,7 +153,16 @@ export default function DashboardPage() {
                   <p>Corporation number: {company.corporation_number ?? "Not set"}</p>
                   <p>Status: {company.status}</p>
                   <p>Industry: {company.industry ?? "Industry not set"}</p>
-                  <p>Client: {company.client?.name ?? "Unknown client"}</p>
+                  <p>
+                    Client:{" "}
+                    {company.client ? (
+                      <Link className="table-company-link" href={`/clients/${company.client.id}`}>
+                        {company.client.name}
+                      </Link>
+                    ) : (
+                      "Unknown client"
+                    )}
+                  </p>
                   <p>Client phone: {formatPhoneNumber(company.client?.contact_phone)}</p>
                 </article>
               ))}
