@@ -5,6 +5,7 @@ from app.core.config import settings
 from app.api.routes.auth import router as auth_router
 from app.api.routes.companies import router as companies_router
 from app.api.routes.clients import router as clients_router
+from app.api.routes.learning import router as learning_router
 
 app = FastAPI(title="Simplify API", version="0.1.0")
 
@@ -19,6 +20,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(companies_router)
 app.include_router(clients_router)
+app.include_router(learning_router)
 
 
 @app.get("/health")

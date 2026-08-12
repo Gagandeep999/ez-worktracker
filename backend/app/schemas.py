@@ -185,5 +185,23 @@ class ClientCreate(BaseModel):
     address: str | None = None
 
 
+class LearningEntryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_by_user_id: int
+    body: str
+    created_at: datetime
+    created_by_username: str | None = None
+
+
+class LearningEntryCreate(BaseModel):
+    body: str
+
+
+class LearningEntryUpdate(BaseModel):
+    body: str
+
+
 ReportRequirementOut.model_rebuild()
 CompanyOut.model_rebuild()

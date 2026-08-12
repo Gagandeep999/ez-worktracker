@@ -97,6 +97,9 @@ export default function DashboardPage() {
               <Link className="button" href="/references">
                 References
               </Link>
+              <Link className="button" href="/learning">
+                Learning
+              </Link>
             </div>
           ) : null}
         </section>
