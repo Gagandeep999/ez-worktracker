@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatPhoneNumber } from "../lib/formatters";
 
@@ -17,6 +17,19 @@ type Company = {
   client: { id: number; name: string; contact_phone: string | null } | null;
 };
 
+type SearchResult = {
+  result_type: "client" | "company";
+  id: number;
+  name: string;
+  phone: string | null;
+  client_id: number | null;
+  client_name: string | null;
+};
+
+function normalizePhone(value: string | null | undefined): string {
+  return (value ?? "").replace(/\D/g, "");
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const [label, setLabel] = useState("Loading session...");
@@ -24,6 +37,11 @@ export default function DashboardPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loadingCompanies, setLoadingCompanies] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null);
+  const [loadingSearch, setLoadingSearch] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   useEffect(() => {
     const token = window.localStorage.getItem("simplify_access_token");
@@ -72,6 +90,116 @@ export default function DashboardPage() {
     void loadSessionAndCompanies();
   }, [router]);
 
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery.trim());
+    }, 300);
+
+    return () => window.clearTimeout(handle);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (debouncedSearchQuery.length < 2) {
+      setSearchResults(null);
+      setLoadingSearch(false);
+      setSearchError(null);
+      return;
+    }
+
+    const token = window.localStorage.getItem("simplify_access_token");
+    if (!token) {
+      router.replace("/login");
+      return;
+    }
+
+    let isCancelled = false;
+
+    async function loadSearchResults() {
+      try {
+        setLoadingSearch(true);
+        setSearchError(null);
+
+        const params = new URLSearchParams({
+          q: debouncedSearchQuery,
+          limit: "50",
+          type: "all",
+        });
+        const response = await fetch(`${apiBaseUrl}/search?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (!response.ok) {
+          throw new Error("Unable to search records");
+        }
+
+        const results: SearchResult[] = await response.json();
+        if (!isCancelled) {
+          setSearchResults(results);
+        }
+      } catch (loadError) {
+        if (!isCancelled) {
+          setSearchResults(null);
+          setSearchError(loadError instanceof Error ? loadError.message : "Unable to search records");
+        }
+      } finally {
+        if (!isCancelled) {
+          setLoadingSearch(false);
+        }
+      }
+    }
+
+    void loadSearchResults();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [debouncedSearchQuery, router]);
+
+  const filteredCompanies = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const queryPhone = normalizePhone(searchQuery);
+    if (!query && !queryPhone) {
+      return companies;
+    }
+
+    const hasRemoteResults = debouncedSearchQuery.length >= 2 && searchResults !== null;
+    if (hasRemoteResults) {
+      const matchedClientIds = new Set(
+        searchResults.filter((result) => result.result_type === "client" && result.client_id !== null).map((result) => result.client_id as number),
+      );
+      const matchedCompanyIds = new Set(
+        searchResults.filter((result) => result.result_type === "company").map((result) => result.id),
+      );
+
+      return companies.filter(
+        (company) =>
+          matchedCompanyIds.has(company.id) ||
+          (company.client !== null && matchedClientIds.has(company.client.id)),
+      );
+    }
+
+    return companies.filter((company) => {
+      const companyName = company.name.toLowerCase();
+      const clientName = company.client?.name.toLowerCase() ?? "";
+      const companyPhone = normalizePhone(company.contact_phone);
+      const clientPhone = normalizePhone(company.client?.contact_phone);
+
+      const hasTextMatch = query ? companyName.includes(query) || clientName.includes(query) : false;
+      const hasPhoneMatch = queryPhone ? companyPhone.includes(queryPhone) || clientPhone.includes(queryPhone) : false;
+      return hasTextMatch || hasPhoneMatch;
+    });
+  }, [companies, debouncedSearchQuery, searchQuery, searchResults]);
+
+  const clientSearchResults = useMemo(
+    () => (searchResults ?? []).filter((result) => result.result_type === "client"),
+    [searchResults],
+  );
+
+  const companySearchResults = useMemo(
+    () => (searchResults ?? []).filter((result) => result.result_type === "company"),
+    [searchResults],
+  );
+
   return (
     <main className="page-shell">
       <div className="frame">
@@ -86,6 +214,16 @@ export default function DashboardPage() {
             Use the management pages to create, edit, and remove clients or companies. New companies must be linked
             to an existing client.
           </p>
+          <label className="field" style={{ marginTop: 12, marginBottom: 0 }}>
+            <span>Search clients or companies</span>
+            <input
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Type a client name, company name, or phone"
+            />
+          </label>
+          {loadingSearch ? <p className="hint" style={{ marginTop: 8 }}>Searching...</p> : null}
+          {searchError ? <p className="hint" style={{ color: "#a33", marginTop: 8 }}>{searchError}. Showing local filter results.</p> : null}
           {role === "admin" ? (
             <div className="actions">
               <Link className="button" href="/clients/manage">
@@ -107,7 +245,42 @@ export default function DashboardPage() {
         <section className="panel" style={{ marginTop: 24, padding: 24 }}>
           <div className="eyebrow">Accessible data</div>
           {error ? <p className="hint" style={{ color: "#a33" }}>{error}</p> : null}
+          {debouncedSearchQuery.length >= 2 && searchResults !== null ? (
+            <div style={{ marginBottom: 16 }}>
+              <p className="lede" style={{ marginBottom: 8 }}>
+                Direct matches: {searchResults.length}
+              </p>
+              {searchResults.length === 0 ? <p className="hint">No direct client or company matches found.</p> : null}
+              {clientSearchResults.length > 0 ? (
+                <p className="hint" style={{ marginBottom: 6 }}>
+                  Clients:{" "}
+                  {clientSearchResults.map((result, index) => (
+                    <span key={`client-match-${result.id}`}>
+                      {index > 0 ? ", " : ""}
+                      <Link className="table-company-link" href={`/clients/${result.id}`}>
+                        {result.name}
+                      </Link>
+                    </span>
+                  ))}
+                </p>
+              ) : null}
+              {companySearchResults.length > 0 ? (
+                <p className="hint" style={{ marginBottom: 0 }}>
+                  Companies:{" "}
+                  {companySearchResults.map((result, index) => (
+                    <span key={`company-match-${result.id}`}>
+                      {index > 0 ? ", " : ""}
+                      <Link className="table-company-link" href={`/companies/${result.id}`}>
+                        {result.name}
+                      </Link>
+                    </span>
+                  ))}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {loadingCompanies ? <p className="lede">Loading companies...</p> : null}
+          {!loadingCompanies && filteredCompanies.length === 0 && searchQuery.trim() ? <p className="lede">No company rows match your search.</p> : null}
           {!loadingCompanies && role === "admin" && companies.length === 0 ? <p className="lede">No companies have been created yet.</p> : null}
           {!loadingCompanies && role !== "admin" && companies.length === 0 ? <p className="lede">No companies are currently assigned to this account.</p> : null}
 
@@ -121,7 +294,7 @@ export default function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {companies.map((company) => (
+                {filteredCompanies.map((company) => (
                   <tr key={company.id}>
                     <td>
                       <Link className="table-company-link" href={`/companies/${company.id}`}>
@@ -146,7 +319,7 @@ export default function DashboardPage() {
 
           <div className="mobile-only" style={{ marginTop: 0 }}>
             <div className="mobile-record-list">
-              {companies.map((company) => (
+              {filteredCompanies.map((company) => (
                 <article key={company.id} className="panel card mobile-record-card">
                   <h3>
                     <Link className="table-company-link" href={`/companies/${company.id}`}>

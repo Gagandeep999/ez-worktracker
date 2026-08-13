@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from enum import Enum
 
 from pydantic import Field
 
@@ -8,6 +9,20 @@ from pydantic import BaseModel, ConfigDict
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class SearchResultType(str, Enum):
+    CLIENT = "client"
+    COMPANY = "company"
+
+
+class SearchResultOut(BaseModel):
+    result_type: SearchResultType
+    id: int
+    name: str
+    phone: str | None = None
+    client_id: int | None = None
+    client_name: str | None = None
 
 
 class UserOut(BaseModel):

@@ -6,6 +6,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.companies import router as companies_router
 from app.api.routes.clients import router as clients_router
 from app.api.routes.learning import router as learning_router
+from app.api.routes.search import router as search_router
 
 app = FastAPI(title="Simplify API", version="0.1.0")
 
@@ -21,6 +22,7 @@ app.include_router(auth_router)
 app.include_router(companies_router)
 app.include_router(clients_router)
 app.include_router(learning_router)
+app.include_router(search_router)
 
 
 @app.get("/health")
