@@ -1,14 +1,41 @@
 :root {
   color-scheme: light;
   --bg: #f7f9ff;
+  --bg-strong: #eef3ff;
   --panel: #ffffff;
   --panel-strong: #ffffff;
+  --panel-soft: #f3f6ff;
   --text: #1f2a44;
   --muted: #6b7280;
   --accent: #5f73d9;
   --accent-strong: #6b46ff;
   --border: rgba(31, 42, 68, 0.08);
   --shadow: 0 24px 70px rgba(31, 42, 68, 0.08);
+  --page-glow-one: rgba(95, 115, 217, 0.08);
+  --page-glow-two: rgba(60, 120, 110, 0.08);
+  --button-glow: rgba(95, 115, 217, 0.08);
+  --button-border: rgba(23, 32, 38, 0.16);
+  --focus-ring: rgba(95, 115, 217, 0.45);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07111d;
+  --bg-strong: #0d1727;
+  --panel: #101b2b;
+  --panel-strong: #121f33;
+  --panel-soft: #0d1726;
+  --text: #edf3ff;
+  --muted: #a8b6d2;
+  --accent: #8ea2ff;
+  --accent-strong: #aab8ff;
+  --border: rgba(148, 163, 184, 0.18);
+  --shadow: 0 24px 70px rgba(1, 6, 19, 0.58);
+  --page-glow-one: rgba(115, 136, 255, 0.14);
+  --page-glow-two: rgba(59, 130, 246, 0.12);
+  --button-glow: rgba(94, 120, 255, 0.12);
+  --button-border: rgba(148, 163, 184, 0.2);
+  --focus-ring: rgba(138, 160, 255, 0.55);
 }
 
 * {
@@ -20,9 +47,9 @@ body {
   margin: 0;
   min-height: 100%;
   background:
-    radial-gradient(circle at top left, rgba(95, 115, 217, 0.08), transparent 30%),
-    radial-gradient(circle at top right, rgba(60, 120, 110, 0.08), transparent 26%),
-    linear-gradient(180deg, #f7f9ff 0%, #eef3ff 100%);
+    radial-gradient(circle at top left, var(--page-glow-one), transparent 30%),
+    radial-gradient(circle at top right, var(--page-glow-two), transparent 26%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-strong) 100%);
   color: var(--text);
 }
 
@@ -51,6 +78,25 @@ select {
   background: var(--panel-strong);
   color: var(--text);
   padding: 12px 14px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+
+select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%), linear-gradient(135deg, var(--text) 50%, transparent 50%);
+  background-position: calc(100% - 18px) calc(50% - 3px), calc(100% - 12px) calc(50% - 3px);
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 42px;
+}
+
+select option {
+  background: var(--panel-strong);
+  color: var(--text);
 }
 
 textarea {
@@ -450,8 +496,17 @@ input[type="checkbox"] {
   font-weight: 700;
 }
 
+.app-header-theme-toggle,
 .app-header-signout {
   min-height: 40px;
+}
+
+.app-header-theme-toggle {
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+  font-size: 1.2rem;
+  line-height: 1;
 }
 
 .modal-overlay {
@@ -481,6 +536,20 @@ input[type="checkbox"] {
   border-radius: 28px;
   box-shadow: 0 30px 60px rgba(95, 115, 217, 0.06), 0 10px 24px rgba(31, 42, 68, 0.06);
   backdrop-filter: blur(10px);
+}
+
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .metric,
+html[data-theme="dark"] .company-sticky-actions,
+html[data-theme="dark"] .obligation-card,
+html[data-theme="dark"] .company-readonly-list p,
+html[data-theme="dark"] .company-note-item,
+html[data-theme="dark"] .mobile-record-card,
+html[data-theme="dark"] .accordion-subpanel,
+html[data-theme="dark"] .accordion-chevron,
+html[data-theme="dark"] .app-header {
+  box-shadow: 0 20px 50px rgba(2, 6, 23, 0.42);
 }
 
 .hero-main {
@@ -530,7 +599,7 @@ h1 {
   min-height: 48px;
   padding: 0 18px;
   border-radius: 999px;
-  border: 1px solid rgba(23, 32, 38, 0.16);
+  border: 1px solid var(--button-border);
   background: transparent;
   color: var(--text);
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
@@ -549,7 +618,7 @@ h1 {
 .button:hover,
 .button-secondary:hover {
   transform: translateY(-1px);
-  background: rgba(95, 115, 217, 0.08);
+  background: var(--button-glow);
   border-color: rgba(95, 115, 217, 0.3);
   box-shadow: 0 10px 18px rgba(23, 32, 38, 0.08);
 }
@@ -557,7 +626,7 @@ h1 {
 .button:focus-visible,
 .button-secondary:focus-visible,
 .accordion-trigger:focus-visible {
-  outline: 2px solid rgba(95, 115, 217, 0.45);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
