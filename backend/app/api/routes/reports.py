@@ -10,6 +10,21 @@ from app.schemas import ReportRecordCreate, ReportRecordOut, ReportRecordUpdate
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 
+def _to_report_record_out(record: ReportRecord) -> ReportRecordOut:
+    return ReportRecordOut(
+        id=record.id,
+        company_id=record.company_id,
+        company_name=record.company.name if record.company else None,
+        report_name=record.report_name,
+        period=record.period,
+        due_date=record.due_date,
+        status=record.status,
+        notes=record.notes,
+        completed_at=record.completed_at,
+        created_at=record.created_at,
+    )
+
+
 @router.get("", response_model=list[ReportRecordOut])
 def list_report_records(
     company_id: int | None = Query(default=None),
@@ -24,23 +39,29 @@ def list_report_records(
         query = query.filter(ReportRecord.company_id == company_id)
 
     records = query.order_by(ReportRecord.due_date.is_(None), ReportRecord.due_date.asc(), ReportRecord.created_at.desc()).all()
-    response: list[ReportRecordOut] = []
-    for record in records:
-        response.append(
-            ReportRecordOut(
-                id=record.id,
-                company_id=record.company_id,
-                company_name=record.company.name if record.company else None,
-                report_name=record.report_name,
-                period=record.period,
-                due_date=record.due_date,
-                status=record.status,
-                notes=record.notes,
-                completed_at=record.completed_at,
-                created_at=record.created_at,
-            )
-        )
-    return response
+    return [_to_report_record_out(record) for record in records]
+
+
+@router.get("/my", response_model=list[ReportRecordOut])
+def list_my_report_records(
+    db: Session = Depends(get_database),
+    current_user: User = Depends(get_current_user),
+) -> list[ReportRecordOut]:
+    if current_user.role != "user":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This endpoint is only for client users")
+
+    if current_user.client_id is None:
+        return []
+
+    records = (
+        db.query(ReportRecord)
+        .join(Company, ReportRecord.company_id == Company.id)
+        .filter(Company.client_id == current_user.client_id)
+        .order_by(ReportRecord.due_date.is_(None), ReportRecord.due_date.asc(), ReportRecord.created_at.desc())
+        .all()
+    )
+
+    return [_to_report_record_out(record) for record in records]
 
 
 @router.post("", response_model=ReportRecordOut, status_code=status.HTTP_201_CREATED)
@@ -74,18 +95,7 @@ def create_report_record(
     db.commit()
     db.refresh(record)
 
-    return ReportRecordOut(
-        id=record.id,
-        company_id=record.company_id,
-        company_name=company.name,
-        report_name=record.report_name,
-        period=record.period,
-        due_date=record.due_date,
-        status=record.status,
-        notes=record.notes,
-        completed_at=record.completed_at,
-        created_at=record.created_at,
-    )
+    return _to_report_record_out(record)
 
 
 @router.put("/{record_id}", response_model=ReportRecordOut)
@@ -119,18 +129,7 @@ def update_report_record(
     db.commit()
     db.refresh(record)
 
-    return ReportRecordOut(
-        id=record.id,
-        company_id=record.company_id,
-        company_name=record.company.name if record.company else None,
-        report_name=record.report_name,
-        period=record.period,
-        due_date=record.due_date,
-        status=record.status,
-        notes=record.notes,
-        completed_at=record.completed_at,
-        created_at=record.created_at,
-    )
+    return _to_report_record_out(record)
 
 
 @router.delete("/{record_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -119,6 +119,7 @@ def get_client(client_id: int, db: Session = Depends(get_database), current_user
         db.query(Client)
         .options(
             joinedload(Client.companies).joinedload(Company.report_requirements),
+            joinedload(Client.companies).joinedload(Company.report_records),
             joinedload(Client.companies).joinedload(Company.client),
         )
         .filter(Client.id == client_id)
@@ -165,6 +166,7 @@ def create_company_under_client(
         db.query(Client)
         .options(
             joinedload(Client.companies).joinedload(Company.report_requirements),
+            joinedload(Client.companies).joinedload(Company.report_records),
             joinedload(Client.companies).joinedload(Company.client),
         )
         .filter(Client.id == client_id)

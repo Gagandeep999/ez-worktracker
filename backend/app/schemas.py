@@ -84,6 +84,7 @@ class CompanyOut(BaseModel):
     revqc_authorization: str | None = None
     client: ClientSummaryOut | None = None
     report_requirements: list["ReportRequirementOut"] = Field(default_factory=list)
+    report_records: list["ReportRecordOut"] = Field(default_factory=list)
     notes: list["NoteOut"] = Field(default_factory=list)
 
 

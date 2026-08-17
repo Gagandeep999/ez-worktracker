@@ -572,11 +572,14 @@ input[type="checkbox"] {
   margin-top: 0;
 }
 
-.table-action-button {
-  min-height: 34px;
+.button.table-action-button,
+.button-secondary.table-action-button {
+  min-height: 30px;
+  height: 30px;
   padding: 0 10px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   line-height: 1;
+  border-radius: 10px;
 }
 
 .frame {

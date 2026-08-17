@@ -17,6 +17,16 @@ type ReportRequirement = {
   notes: string | null;
 };
 
+type ReportRecord = {
+  id: number;
+  report_name: string;
+  period: string;
+  due_date: string | null;
+  status: string;
+  notes: string | null;
+  completed_at: string | null;
+};
+
 type Company = {
   id: number;
   name: string;
@@ -29,6 +39,7 @@ type Company = {
   cra_business_number: string | null;
   revqc_neq_number: string | null;
   revqc_identification_number: string | null;
+  report_records: ReportRecord[];
   report_requirements: ReportRequirement[];
 };
 
@@ -357,8 +368,23 @@ export default function ClientDetailPage() {
                   <p>RevQc NEQ number: {company.revqc_neq_number ?? "Not set"}</p>
                   <p>RevQc identification number: {company.revqc_identification_number ?? "Not set"}</p>
                   <div className="panel" style={{ padding: 16, boxShadow: "none" }}>
-                    <strong>Report obligations</strong>
-                    {company.report_requirements.length === 0 ? <p style={{ marginBottom: 0 }}>No reporting items assigned.</p> : null}
+                    <strong>Filing records</strong>
+                    {company.report_records.length === 0 ? <p style={{ marginBottom: 0 }}>No filing records added yet.</p> : null}
+                    {company.report_records.map((record) => (
+                      <div key={record.id} style={{ marginTop: 10 }}>
+                        <p style={{ marginBottom: 4 }}>
+                          {record.report_name} · {record.period}
+                        </p>
+                        <p style={{ marginBottom: 0 }}>
+                          Due: {record.due_date ?? "Not set"} · Status: {record.status}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="panel" style={{ padding: 16, boxShadow: "none", marginTop: 10 }}>
+                    <strong>Legacy report obligations</strong>
+                    {company.report_requirements.length === 0 ? <p style={{ marginBottom: 0 }}>No legacy obligations assigned.</p> : null}
                     {company.report_requirements.map((report) => (
                       <div key={report.id} style={{ marginTop: 10 }}>
                         <p style={{ marginBottom: 4 }}>
