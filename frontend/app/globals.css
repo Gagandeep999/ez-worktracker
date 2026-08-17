@@ -130,6 +130,45 @@ input[type="checkbox"] {
   color: var(--muted);
 }
 
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 124px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text);
+}
+
+.status-not-started {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text);
+}
+
+.status-progress {
+  background: rgba(59, 130, 246, 0.12);
+  color: #2563eb;
+}
+
+.status-completed {
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+}
+
+.status-overdue {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+}
+
+.status-deferred {
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+}
+
 .table-company-link {
   display: inline-flex;
   align-items: center;

@@ -162,6 +162,9 @@ export default function ManageCompaniesPage() {
             <Link className="button-secondary" href="/clients/manage">
               Manage Clients
             </Link>
+            <Link className="button-secondary" href="/reports/manage">
+              Manage Reports
+            </Link>
           </div>
         </section>
 
@@ -248,7 +251,15 @@ export default function ManageCompaniesPage() {
                           {company.name}
                         </Link>
                       </td>
-                      <td>{company.client?.name ?? "Unknown client"}</td>
+                      <td>
+                        {company.client ? (
+                          <Link className="table-company-link" href={`/clients/${company.client.id}`}>
+                            {company.client.name}
+                          </Link>
+                        ) : (
+                          "Unknown client"
+                        )}
+                      </td>
                       <td>{formatPhoneNumber(company.client?.contact_phone)}</td>
                     </tr>
                   ))}

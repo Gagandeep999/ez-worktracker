@@ -42,6 +42,7 @@ export default function DashboardPage() {
   const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null);
   const [loadingSearch, setLoadingSearch] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [warmingMessage, setWarmingMessage] = useState<string | null>("Warming up the backend... this can take a minute on first load.");
 
   useEffect(() => {
     const token = window.localStorage.getItem("simplify_access_token");
@@ -49,6 +50,14 @@ export default function DashboardPage() {
       router.replace("/login");
       return;
     }
+
+    void fetch(`${apiBaseUrl}/health`, { cache: "no-store" })
+      .then((response) => {
+        if (response.ok) {
+          setWarmingMessage(null);
+        }
+      })
+      .catch(() => undefined);
 
     async function loadSessionAndCompanies() {
       setLoadingCompanies(true);
@@ -210,6 +219,9 @@ export default function DashboardPage() {
             {label}
             {role ? ` Role: ${role}` : ""}
           </p>
+          {warmingMessage ? (
+            <p className="hint" style={{ marginBottom: 12, color: "#a66b00" }}>{warmingMessage}</p>
+          ) : null}
           <p className="lede">
             Use the management pages to create, edit, and remove clients or companies. New companies must be linked
             to an existing client.
@@ -231,6 +243,9 @@ export default function DashboardPage() {
               </Link>
               <Link className="button" href="/companies/manage">
                 Manage Companies
+              </Link>
+              <Link className="button" href="/reports/manage">
+                Manage Reports
               </Link>
               <Link className="button" href="/references">
                 References

@@ -110,6 +110,40 @@ class ReportRequirementUpdate(BaseModel):
     notes: str | None = None
 
 
+class ReportRecordOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    company_id: int
+    company_name: str | None = None
+    report_name: str
+    period: str
+    due_date: date | None = None
+    status: str = "Not started"
+    notes: str | None = None
+    completed_at: datetime | None = None
+    created_at: datetime
+
+
+class ReportRecordCreate(BaseModel):
+    company_id: int
+    report_name: str
+    period: str
+    due_date: date | None = None
+    status: str = "Not started"
+    notes: str | None = None
+
+
+class ReportRecordUpdate(BaseModel):
+    company_id: int | None = None
+    report_name: str | None = None
+    period: str | None = None
+    due_date: date | None = None
+    status: str | None = None
+    notes: str | None = None
+    completed_at: datetime | None = None
+
+
 class NoteOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

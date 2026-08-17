@@ -140,11 +140,12 @@ export default function CompanyDetailPage() {
   const [creatingReport, setCreatingReport] = useState(false);
   const [creatingNote, setCreatingNote] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
+  const [canManageReports, setCanManageReports] = useState(false);
   const [openSections, setOpenSections] = useState({
     profile: false,
     cra: false,
     revqc: false,
-    obligations: false,
+    obligations: true,
     notes: false,
   });
   const [form, setForm] = useState<CompanyForm>({
@@ -204,7 +205,9 @@ export default function CompanyDetailPage() {
 
         const me: { role: string } = await meResponse.json();
         const isAdmin = me.role === "admin";
+        const canManage = me.role === "admin" || me.role === "manager";
         setCanEdit(isAdmin);
+        setCanManageReports(canManage);
 
         const requests: Promise<Response>[] = [
           fetch(`${apiBaseUrl}/companies/${companyId}`, {
@@ -366,7 +369,7 @@ export default function CompanyDetailPage() {
 
   async function handleReportCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canEdit) {
+    if (!canManageReports) {
       return;
     }
     const token = window.localStorage.getItem("simplify_access_token");
@@ -420,7 +423,7 @@ export default function CompanyDetailPage() {
   }
 
   async function handleReportUpdate(reportId: number, report: ReportRequirement) {
-    if (!canEdit) {
+    if (!canManageReports) {
       return;
     }
     const token = window.localStorage.getItem("simplify_access_token");
@@ -697,114 +700,116 @@ export default function CompanyDetailPage() {
 
               </form>
 
-              <article className="accordion-card panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
-                <CollapsibleSection
-                  title="Filing obligations"
-                  open={openSections.obligations}
-                  onToggle={() => toggleSection("obligations")}
-                  description="Manage report due dates and notes"
-                >
-                  <p className="lede" style={{ marginBottom: 16 }}>
-                    Choose a report from the catalog, set the next due date, and save notes for the next filing cycle.
-                  </p>
+              {canManageReports ? (
+                <article className="accordion-card panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
+                  <CollapsibleSection
+                    title="Filing obligations"
+                    open={openSections.obligations}
+                    onToggle={() => toggleSection("obligations")}
+                    description="Manage report due dates and notes"
+                  >
+                    <p className="lede" style={{ marginBottom: 16 }}>
+                      Choose a report from the catalog, set the next due date, and save notes for the next filing cycle.
+                    </p>
 
-                  <form onSubmit={handleReportCreate} className="panel accordion-subpanel" >
-                    <div className="obligation-form-grid">
-                      <label className="field" style={{ marginBottom: 0 }}>
-                        <span>Report title</span>
-                        <select value={newReport.report_name} onChange={(event) => setNewReport((current) => ({ ...current, report_name: event.target.value }))}>
-                          <option value="">Select a report</option>
-                          {reportCatalog.map((report) => (
-                            <option key={report.report_name} value={report.report_name}>
-                              {report.report_name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="field" style={{ marginBottom: 0 }}>
-                        <span>Next due date</span>
-                        <input
-                          type="date"
-                          value={newReport.next_due_date}
-                          onChange={(event) => setNewReport((current) => ({ ...current, next_due_date: event.target.value }))}
-                        />
-                      </label>
-                      <label className="field obligation-notes-input" style={{ marginBottom: 0 }}>
-                        <span>Notes</span>
-                        <textarea
-                          rows={1}
-                          value={newReport.notes}
-                          onChange={(event) => setNewReport((current) => ({ ...current, notes: event.target.value }))}
-                          placeholder="Add filing instructions, reminders, or context..."
-                          style={{ resize: "vertical", minHeight: 48 }}
-                        />
-                      </label>
-                      <button className="button obligation-inline-save" type="submit" disabled={creatingReport || !newReport.report_name}>
-                        {creatingReport ? "Saving..." : "Save obligation"}
-                      </button>
-                    </div>
-                  </form>
+                    <form onSubmit={handleReportCreate} className="panel accordion-subpanel" >
+                      <div className="obligation-form-grid">
+                        <label className="field" style={{ marginBottom: 0 }}>
+                          <span>Report title</span>
+                          <select value={newReport.report_name} onChange={(event) => setNewReport((current) => ({ ...current, report_name: event.target.value }))}>
+                            <option value="">Select a report</option>
+                            {reportCatalog.map((report) => (
+                              <option key={report.report_name} value={report.report_name}>
+                                {report.report_name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="field" style={{ marginBottom: 0 }}>
+                          <span>Next due date</span>
+                          <input
+                            type="date"
+                            value={newReport.next_due_date}
+                            onChange={(event) => setNewReport((current) => ({ ...current, next_due_date: event.target.value }))}
+                          />
+                        </label>
+                        <label className="field obligation-notes-input" style={{ marginBottom: 0 }}>
+                          <span>Notes</span>
+                          <textarea
+                            rows={1}
+                            value={newReport.notes}
+                            onChange={(event) => setNewReport((current) => ({ ...current, notes: event.target.value }))}
+                            placeholder="Add filing instructions, reminders, or context..."
+                            style={{ resize: "vertical", minHeight: 48 }}
+                          />
+                        </label>
+                        <button className="button obligation-inline-save" type="submit" disabled={creatingReport || !newReport.report_name}>
+                          {creatingReport ? "Saving..." : "Save obligation"}
+                        </button>
+                      </div>
+                    </form>
 
-                  <div className="obligations-grid" style={{ marginTop: 20 }}>
-                    {company.report_requirements.length === 0 ? <p>No filing obligations have been added yet.</p> : null}
-                    <div className="obligations-list">
-                      {company.report_requirements.map((report) => (
-                        <article key={report.id} className="obligation-card">
-                          <div className="obligation-card-summary">
-                            <span>{report.report_name}</span>
-                            <span>{report.authority}</span>
-                            <span>{report.frequency}</span>
-                          </div>
-                          <div className="obligation-card-details">
-                            <label className="field obligation-inline-field" style={{ marginBottom: 0 }}>
-                              <span>Due date</span>
-                              <input
-                                type="date"
-                                value={report.next_due_date ?? ""}
-                                onChange={(event) =>
-                                  setCompany((current) =>
-                                    current
-                                      ? {
-                                          ...current,
-                                          report_requirements: current.report_requirements.map((item) =>
-                                            item.id === report.id ? { ...item, next_due_date: event.target.value || null } : item,
-                                          ),
-                                        }
-                                      : current,
-                                  )
-                                }
-                              />
-                            </label>
-                            <label className="field obligation-inline-field obligation-notes-inline" style={{ marginBottom: 0 }}>
-                              <span>Notes</span>
-                              <textarea
-                                rows={1}
-                                value={report.notes ?? ""}
-                                onChange={(event) =>
-                                  setCompany((current) =>
-                                    current
-                                      ? {
-                                          ...current,
-                                          report_requirements: current.report_requirements.map((item) =>
-                                            item.id === report.id ? { ...item, notes: event.target.value } : item,
-                                          ),
-                                        }
-                                      : current,
-                                  )
-                                }
-                                style={{ resize: "vertical", minHeight: 48 }}
-                              />
-                            </label>
-                            <button className="button-secondary obligation-inline-save" type="button" disabled={savingReportIds.includes(report.id)} onClick={() => void handleReportUpdate(report.id, report)}>
-                              {savingReportIds.includes(report.id) ? "Saving..." : "Update"}
-                            </button>
-                          </div>
-                        </article>
-                      ))}
+                    <div className="obligations-grid" style={{ marginTop: 20 }}>
+                      {company.report_requirements.length === 0 ? <p>No filing obligations have been added yet.</p> : null}
+                      <div className="obligations-list">
+                        {company.report_requirements.map((report) => (
+                          <article key={report.id} className="obligation-card">
+                            <div className="obligation-card-summary">
+                              <span>{report.report_name}</span>
+                              <span>{report.authority}</span>
+                              <span>{report.frequency}</span>
+                            </div>
+                            <div className="obligation-card-details">
+                              <label className="field obligation-inline-field" style={{ marginBottom: 0 }}>
+                                <span>Due date</span>
+                                <input
+                                  type="date"
+                                  value={report.next_due_date ?? ""}
+                                  onChange={(event) =>
+                                    setCompany((current) =>
+                                      current
+                                        ? {
+                                            ...current,
+                                            report_requirements: current.report_requirements.map((item) =>
+                                              item.id === report.id ? { ...item, next_due_date: event.target.value || null } : item,
+                                            ),
+                                          }
+                                        : current,
+                                    )
+                                  }
+                                />
+                              </label>
+                              <label className="field obligation-inline-field obligation-notes-inline" style={{ marginBottom: 0 }}>
+                                <span>Notes</span>
+                                <textarea
+                                  rows={1}
+                                  value={report.notes ?? ""}
+                                  onChange={(event) =>
+                                    setCompany((current) =>
+                                      current
+                                        ? {
+                                            ...current,
+                                            report_requirements: current.report_requirements.map((item) =>
+                                              item.id === report.id ? { ...item, notes: event.target.value } : item,
+                                            ),
+                                          }
+                                        : current,
+                                    )
+                                  }
+                                  style={{ resize: "vertical", minHeight: 48 }}
+                                />
+                              </label>
+                              <button className="button-secondary obligation-inline-save" type="button" disabled={savingReportIds.includes(report.id)} onClick={() => void handleReportUpdate(report.id, report)}>
+                                {savingReportIds.includes(report.id) ? "Saving..." : "Update"}
+                              </button>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                </CollapsibleSection>
-              </article>
+                  </CollapsibleSection>
+                </article>
+              ) : null}
 
               <article className="accordion-card panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
                 <CollapsibleSection

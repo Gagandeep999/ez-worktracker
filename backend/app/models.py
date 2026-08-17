@@ -93,6 +93,7 @@ class Company(Base):
 
     client = relationship("Client", back_populates="companies")
     report_requirements = relationship("ReportRequirement", back_populates="company", cascade="all, delete-orphan")
+    report_records = relationship("ReportRecord", back_populates="company", cascade="all, delete-orphan")
     notes = relationship("Note", back_populates="company", cascade="all, delete-orphan")
 
 
@@ -111,6 +112,22 @@ class ReportRequirement(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     company = relationship("Company", back_populates="report_requirements")
+
+
+class ReportRecord(Base):
+    __tablename__ = "report_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), nullable=False, index=True)
+    report_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    period: Mapped[str] = mapped_column(String(128), nullable=False)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="Not started", nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    company = relationship("Company", back_populates="report_records")
 
 
 class Note(Base):
