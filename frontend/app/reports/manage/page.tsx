@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -28,10 +29,20 @@ export default function ManageReportsPage() {
   const [records, setRecords] = useState<ReportRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [canManageReports, setCanManageReports] = useState(false);
   const [updatingIds, setUpdatingIds] = useState<number[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("all");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
+  const [form, setForm] = useState({
+    company_id: "",
+    report_name: "",
+    period: "",
+    due_date: "",
+    status: "Not started",
+    notes: "",
+  });
 
   useEffect(() => {
     const token = window.localStorage.getItem("simplify_access_token");
@@ -87,6 +98,56 @@ export default function ManageReportsPage() {
 
     void loadData();
   }, []);
+
+  async function handleCreateRecord(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = window.localStorage.getItem("simplify_access_token");
+    if (!token || !form.company_id) {
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError(null);
+
+      const response = await fetch(`${apiBaseUrl}/reports`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          company_id: Number(form.company_id),
+          report_name: form.report_name.trim(),
+          period: form.period.trim(),
+          due_date: form.due_date || null,
+          status: form.status,
+          notes: form.notes.trim() || null,
+        }),
+      });
+
+      if (!response.ok) {
+        const payload: { detail?: string } = await response.json().catch(() => ({}));
+        throw new Error(payload.detail ?? "Unable to create report record");
+      }
+
+      const createdRecord: ReportRecord = await response.json();
+      setRecords((current) => [createdRecord, ...current]);
+      setForm({
+        company_id: form.company_id,
+        report_name: "",
+        period: "",
+        due_date: "",
+        status: "Not started",
+        notes: "",
+      });
+      setCreateOpen(false);
+    } catch (createError) {
+      setError(createError instanceof Error ? createError.message : "Unable to create report record");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function handleStatusUpdate(record: ReportRecord, nextStatus: string) {
     const token = window.localStorage.getItem("simplify_access_token");
@@ -196,10 +257,86 @@ export default function ManageReportsPage() {
             <Link className="button-secondary" href="/companies/manage">
               Manage Companies
             </Link>
+            {canManageReports ? (
+              <button className="button" type="button" onClick={() => setCreateOpen(true)}>
+                New Filing Record
+              </button>
+            ) : null}
           </div>
         </section>
 
         {error ? <p className="hint" style={{ color: "#a33", marginTop: 20 }}>{error}</p> : null}
+
+        {canManageReports && createOpen && typeof document !== "undefined"
+          ? createPortal(
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Create filing record"
+                className="modal-overlay"
+                onClick={() => setCreateOpen(false)}
+                style={{ padding: 20 }}
+              >
+                <section
+                  className="panel manage-entity-modal"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="eyebrow">New filing record</div>
+                  <h3 style={{ marginBottom: 12 }}>Create filing record</h3>
+                  <form onSubmit={handleCreateRecord} style={{ display: "grid", gap: 12 }}>
+                    <div className="section-grid" style={{ marginTop: 0 }}>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Company</span>
+                        <select value={form.company_id} onChange={(event) => setForm((current) => ({ ...current, company_id: event.target.value }))}>
+                          <option value="">Select a company</option>
+                          {companies.map((company) => (
+                            <option key={company.id} value={company.id}>
+                              {company.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Report name</span>
+                        <input value={form.report_name} onChange={(event) => setForm((current) => ({ ...current, report_name: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Period</span>
+                        <input value={form.period} onChange={(event) => setForm((current) => ({ ...current, period: event.target.value }))} placeholder="2025, Q2 2026, 2026-01" />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Due date</span>
+                        <input type="date" value={form.due_date} onChange={(event) => setForm((current) => ({ ...current, due_date: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Status</span>
+                        <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))}>
+                          <option value="Not started">Not started</option>
+                          <option value="In progress">In progress</option>
+                          <option value="Completed">Completed</option>
+                          <option value="Overdue">Overdue</option>
+                          <option value="Deferred">Deferred</option>
+                        </select>
+                      </label>
+                      <label className="field" style={{ marginBottom: 0, gridColumn: "1 / -1" }}>
+                        <span>Notes</span>
+                        <textarea rows={3} value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} />
+                      </label>
+                    </div>
+                    <div className="actions manage-entity-modal-actions">
+                      <button className="button-secondary" type="button" onClick={() => setCreateOpen(false)}>
+                        Cancel
+                      </button>
+                      <button className="button" type="submit" disabled={saving || !form.company_id}>
+                        {saving ? "Creating..." : "Create filing record"}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              </div>,
+              document.body,
+            )
+          : null}
 
         {!canManageReports && !loading ? (
           <section className="panel" style={{ marginTop: 24, padding: 24 }}>
@@ -208,91 +345,92 @@ export default function ManageReportsPage() {
         ) : null}
 
         {canManageReports ? (
-          <section className="panel" style={{ marginTop: 24, padding: 24 }}>
-          <div className="eyebrow">Filing records</div>
-          {loading ? <p className="lede">Loading report records...</p> : null}
-          {!loading && records.length === 0 ? <p className="lede">No filing records yet.</p> : null}
-          {records.length > 0 ? (
-            <>
-              <div className="section-grid" style={{ margin: "16px 0 20px" }}>
-                <label className="field" style={{ marginBottom: 0 }}>
-                  <span>Filter by company</span>
-                  <select value={selectedCompanyId} onChange={(event) => setSelectedCompanyId(event.target.value)}>
-                    <option value="all">All companies</option>
-                    {companies.map((company) => (
-                      <option key={company.id} value={String(company.id)}>
-                        {company.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field" style={{ marginBottom: 0 }}>
-                  <span>Filter by status</span>
-                  <select value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)}>
-                    <option value="all">All statuses</option>
-                    <option value="Not started">Not started</option>
-                    <option value="In progress">In progress</option>
-                    <option value="Completed">Completed</option>
-                    <option value="Overdue">Overdue</option>
-                    <option value="Deferred">Deferred</option>
-                  </select>
-                </label>
-              </div>
+          <>
+            <section className="panel" style={{ marginTop: 24, padding: 24 }}>
+              <div className="eyebrow">Filing records</div>
+              {loading ? <p className="lede">Loading report records...</p> : null}
+              {!loading && records.length === 0 ? <p className="lede">No filing records yet.</p> : null}
+              {records.length > 0 ? (
+                <>
+                  <div className="section-grid" style={{ margin: "16px 0 20px" }}>
+                    <label className="field" style={{ marginBottom: 0 }}>
+                      <span>Filter by company</span>
+                      <select value={selectedCompanyId} onChange={(event) => setSelectedCompanyId(event.target.value)}>
+                        <option value="all">All companies</option>
+                        {companies.map((company) => (
+                          <option key={company.id} value={String(company.id)}>
+                            {company.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field" style={{ marginBottom: 0 }}>
+                      <span>Filter by status</span>
+                      <select value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)}>
+                        <option value="all">All statuses</option>
+                        <option value="Not started">Not started</option>
+                        <option value="In progress">In progress</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Overdue">Overdue</option>
+                        <option value="Deferred">Deferred</option>
+                      </select>
+                    </label>
+                  </div>
 
-              <div className="table-only" style={{ overflowX: "auto", marginTop: 0 }}>
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Company</th>
-                      <th>Report</th>
-                      <th>Period</th>
-                      <th>Due date</th>
-                      <th>Status</th>
-                      <th>Completed</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredRecords.map((record) => (
-                      <tr key={record.id}>
-                        <td>{record.company_name ?? record.company_id}</td>
-                        <td>{record.report_name}</td>
-                        <td>{record.period}</td>
-                        <td>{record.due_date ?? "—"}</td>
-                        <td>
-                          <select
-                            value={record.status}
-                            onChange={(event) => handleStatusUpdate(record, event.target.value)}
-                            disabled={updatingIds.includes(record.id)}
-                            className={getStatusClassName(record.status)}
-                          >
-                            <option value="Not started">Not started</option>
-                            <option value="In progress">In progress</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Overdue">Overdue</option>
-                            <option value="Deferred">Deferred</option>
-                          </select>
-                        </td>
-                        <td>{record.completed_at ? new Date(record.completed_at).toLocaleDateString() : "—"}</td>
-                        <td>
-                          <button
-                            type="button"
-                            className="button-secondary"
-                            onClick={() => void handleDeleteRecord(record.id)}
-                            disabled={updatingIds.includes(record.id)}
-                            style={{ padding: "8px 12px", fontSize: "0.85rem" }}
-                          >
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          ) : null}
-          </section>
+                  <div className="table-only" style={{ overflowX: "auto", marginTop: 0 }}>
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Company</th>
+                          <th>Report</th>
+                          <th>Period</th>
+                          <th>Due date</th>
+                          <th>Status</th>
+                          <th>Completed</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredRecords.map((record) => (
+                          <tr key={record.id}>
+                            <td>{record.company_name ?? record.company_id}</td>
+                            <td>{record.report_name}</td>
+                            <td>{record.period}</td>
+                            <td>{record.due_date ?? "—"}</td>
+                            <td>
+                              <select
+                                value={record.status}
+                                onChange={(event) => handleStatusUpdate(record, event.target.value)}
+                                disabled={updatingIds.includes(record.id)}
+                                className={getStatusClassName(record.status)}
+                              >
+                                <option value="Not started">Not started</option>
+                                <option value="In progress">In progress</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Overdue">Overdue</option>
+                                <option value="Deferred">Deferred</option>
+                              </select>
+                            </td>
+                            <td>{record.completed_at ? new Date(record.completed_at).toLocaleDateString() : "—"}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="button-secondary table-action-button"
+                                onClick={() => void handleDeleteRecord(record.id)}
+                                disabled={updatingIds.includes(record.id)}
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              ) : null}
+            </section>
+          </>
         ) : null}
       </div>
     </main>

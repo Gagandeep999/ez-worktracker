@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { formatPhoneNumber } from "../../lib/formatters";
 
@@ -39,6 +40,7 @@ export default function ManageCompaniesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<CompanyForm>({
     client_id: "",
     name: "",
@@ -139,6 +141,7 @@ export default function ManageCompaniesPage() {
         cra_business_number: "",
         revqc_neq_number: "",
       });
+      setCreateOpen(false);
     } catch (createError) {
       setError(createError instanceof Error ? createError.message : "Unable to create company");
     } finally {
@@ -165,68 +168,94 @@ export default function ManageCompaniesPage() {
             <Link className="button-secondary" href="/reports/manage">
               Manage Reports
             </Link>
+            <button className="button" type="button" onClick={() => setCreateOpen(true)}>
+              New Company
+            </button>
           </div>
         </section>
 
         {error ? <p className="hint" style={{ color: "#a33", marginTop: 20 }}>{error}</p> : null}
 
-        <section className="panel" style={{ marginTop: 24, padding: 24 }}>
-          <h3>Create company</h3>
-          <form onSubmit={handleCreateCompany} style={{ display: "grid", gap: 12 }}>
-            <div className="section-grid" style={{ marginTop: 0 }}>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Client</span>
-                <select value={form.client_id} onChange={(event) => setForm((current) => ({ ...current, client_id: event.target.value }))}>
-                  <option value="">Select a client</option>
-                  {clients.map((client) => (
-                    <option key={client.id} value={client.id}>
-                      {client.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Name</span>
-                <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Corporation number</span>
-                <input value={form.corporation_number} onChange={(event) => setForm((current) => ({ ...current, corporation_number: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Status</span>
-                <input value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Industry</span>
-                <input value={form.industry} onChange={(event) => setForm((current) => ({ ...current, industry: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Contact email</span>
-                <input value={form.contact_email} onChange={(event) => setForm((current) => ({ ...current, contact_email: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Contact phone</span>
-                <input value={form.contact_phone} onChange={(event) => setForm((current) => ({ ...current, contact_phone: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Address</span>
-                <input value={form.address} onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>CRA business number</span>
-                <input value={form.cra_business_number} onChange={(event) => setForm((current) => ({ ...current, cra_business_number: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>RevQc NEQ number</span>
-                <input value={form.revqc_neq_number} onChange={(event) => setForm((current) => ({ ...current, revqc_neq_number: event.target.value }))} />
-              </label>
-            </div>
-            <button className="button" type="submit" disabled={saving}>
-              {saving ? "Creating..." : "Create company"}
-            </button>
-          </form>
-        </section>
+        {createOpen && typeof document !== "undefined"
+          ? createPortal(
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Create company"
+                className="modal-overlay"
+                onClick={() => setCreateOpen(false)}
+                style={{ padding: 20 }}
+              >
+                <section
+                  className="panel manage-entity-modal"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="eyebrow">New company</div>
+                  <h3 style={{ marginBottom: 12 }}>Create company</h3>
+                  <form onSubmit={handleCreateCompany} style={{ display: "grid", gap: 12 }}>
+                    <div className="section-grid" style={{ marginTop: 0 }}>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Client</span>
+                        <select value={form.client_id} onChange={(event) => setForm((current) => ({ ...current, client_id: event.target.value }))}>
+                          <option value="">Select a client</option>
+                          {clients.map((client) => (
+                            <option key={client.id} value={client.id}>
+                              {client.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Name</span>
+                        <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Corporation number</span>
+                        <input value={form.corporation_number} onChange={(event) => setForm((current) => ({ ...current, corporation_number: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Status</span>
+                        <input value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Industry</span>
+                        <input value={form.industry} onChange={(event) => setForm((current) => ({ ...current, industry: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Contact email</span>
+                        <input value={form.contact_email} onChange={(event) => setForm((current) => ({ ...current, contact_email: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Contact phone</span>
+                        <input value={form.contact_phone} onChange={(event) => setForm((current) => ({ ...current, contact_phone: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Address</span>
+                        <input value={form.address} onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>CRA business number</span>
+                        <input value={form.cra_business_number} onChange={(event) => setForm((current) => ({ ...current, cra_business_number: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>RevQc NEQ number</span>
+                        <input value={form.revqc_neq_number} onChange={(event) => setForm((current) => ({ ...current, revqc_neq_number: event.target.value }))} />
+                      </label>
+                    </div>
+                    <div className="actions manage-entity-modal-actions">
+                      <button className="button-secondary" type="button" onClick={() => setCreateOpen(false)}>
+                        Cancel
+                      </button>
+                      <button className="button" type="submit" disabled={saving}>
+                        {saving ? "Creating..." : "Create company"}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              </div>,
+              document.body,
+            )
+          : null}
 
         <section className="panel" style={{ marginTop: 24, padding: 24 }}>
           <div className="eyebrow">Existing companies</div>

@@ -41,6 +41,7 @@ export default function ManageClientsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [credentialClientId, setCredentialClientId] = useState<string>("");
@@ -132,6 +133,7 @@ export default function ManageClientsPage() {
         contact_phone: "",
         address: "",
       });
+      setCreateOpen(false);
     } catch (createError) {
       setError(createError instanceof Error ? createError.message : "Unable to create client");
     } finally {
@@ -190,6 +192,9 @@ export default function ManageClientsPage() {
             <Link className="button-secondary" href="/companies/manage">
               Manage Companies
             </Link>
+            <button className="button" type="button" onClick={() => setCreateOpen(true)}>
+              New Client
+            </button>
             <button className="button" type="button" onClick={() => setGenerateOpen(true)}>
               Generate Credentials
             </button>
@@ -198,50 +203,73 @@ export default function ManageClientsPage() {
 
         {error ? <p className="hint" style={{ color: "#a33", marginTop: 20 }}>{error}</p> : null}
 
-        <section className="panel" style={{ marginTop: 24, padding: 24 }}>
-          <h3>Create client</h3>
-          <form onSubmit={handleCreateClient} style={{ display: "grid", gap: 12 }}>
-            <div className="section-grid" style={{ marginTop: 0 }}>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Name</span>
-                <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Status</span>
-                <input value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Date of birth</span>
-                <input type="date" value={form.date_of_birth} onChange={(event) => setForm((current) => ({ ...current, date_of_birth: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>SIN</span>
-                <input
-                  value={form.sin}
-                  onChange={(event) => setForm((current) => ({ ...current, sin: event.target.value }))}
-                  placeholder="999-999-999"
-                  inputMode="numeric"
-                  maxLength={11}
-                />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Contact email</span>
-                <input value={form.contact_email} onChange={(event) => setForm((current) => ({ ...current, contact_email: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Contact phone</span>
-                <input required value={form.contact_phone} onChange={(event) => setForm((current) => ({ ...current, contact_phone: event.target.value }))} />
-              </label>
-              <label className="field" style={{ marginBottom: 0 }}>
-                <span>Address</span>
-                <input value={form.address} onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))} />
-              </label>
-            </div>
-            <button className="button" type="submit" disabled={saving}>
-              {saving ? "Creating..." : "Create client"}
-            </button>
-          </form>
-        </section>
+        {createOpen && typeof document !== "undefined"
+          ? createPortal(
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Create client"
+                className="modal-overlay"
+                onClick={() => setCreateOpen(false)}
+                style={{ padding: 20 }}
+              >
+                <section
+                  className="panel manage-entity-modal"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="eyebrow">New client</div>
+                  <h3 style={{ marginBottom: 12 }}>Create client</h3>
+                  <form onSubmit={handleCreateClient} style={{ display: "grid", gap: 12 }}>
+                    <div className="section-grid" style={{ marginTop: 0 }}>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Name</span>
+                        <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Status</span>
+                        <input value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Date of birth</span>
+                        <input type="date" value={form.date_of_birth} onChange={(event) => setForm((current) => ({ ...current, date_of_birth: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>SIN</span>
+                        <input
+                          value={form.sin}
+                          onChange={(event) => setForm((current) => ({ ...current, sin: event.target.value }))}
+                          placeholder="999-999-999"
+                          inputMode="numeric"
+                          maxLength={11}
+                        />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Contact email</span>
+                        <input value={form.contact_email} onChange={(event) => setForm((current) => ({ ...current, contact_email: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Contact phone</span>
+                        <input required value={form.contact_phone} onChange={(event) => setForm((current) => ({ ...current, contact_phone: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Address</span>
+                        <input value={form.address} onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))} />
+                      </label>
+                    </div>
+                    <div className="actions manage-entity-modal-actions">
+                      <button className="button-secondary" type="button" onClick={() => setCreateOpen(false)}>
+                        Cancel
+                      </button>
+                      <button className="button" type="submit" disabled={saving}>
+                        {saving ? "Creating..." : "Create client"}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              </div>,
+              document.body,
+            )
+          : null}
 
         {generateOpen && typeof document !== "undefined"
           ? createPortal(
