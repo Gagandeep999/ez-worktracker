@@ -3,10 +3,70 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, get_database
-from app.models import Client, ClientAccess, Company, User
+from app.models import Client, ClientAccess, Company, CompanyCredential, CompanyRegistration, TaxAccount, User
 from app.schemas import ClientCreate, ClientOut, ClientUpdate, CompanyCreate
 
 router = APIRouter(prefix="/clients", tags=["clients"])
+
+
+def _build_legacy_compat_records(company: Company, payload: CompanyCreate) -> None:
+    if payload.corporation_number:
+        company.registrations.append(
+            CompanyRegistration(
+                authority_name="Corporations Canada",
+                registry_type="federal",
+                jurisdiction="Federal",
+                registration_number=payload.corporation_number,
+                status=payload.status,
+                source="legacy_company_row",
+            )
+        )
+
+    if payload.cra_business_number:
+        company.tax_accounts.append(
+            TaxAccount(
+                agency="CRA",
+                jurisdiction="Federal",
+                account_type="Business Number",
+                account_number=payload.cra_business_number,
+                required_flag=True,
+                status=payload.status,
+            )
+        )
+
+    if payload.revqc_neq_number or payload.revqc_identification_number:
+        company.tax_accounts.append(
+            TaxAccount(
+                agency="Revenu Québec",
+                jurisdiction="QC",
+                account_type="Quebec Tax Account",
+                account_number=payload.revqc_neq_number or payload.revqc_identification_number,
+                required_flag=True,
+                status=payload.status,
+            )
+        )
+
+    for credential_kind, agency, jurisdiction, key_name, value in (
+        ("cra_corporation_key", "CRA", "Federal", "corporation_key", payload.cra_corporation_key),
+        ("cra_authorization", "CRA", "Federal", "authorization", payload.cra_authorization),
+        ("cra_manage_corporation", "CRA", "Federal", "manage_corporation", payload.cra_manage_corporation),
+        ("revqc_clicsequr_express_code", "Revenu Québec", "QC", "clicsequr_express_code", payload.revqc_clicsequr_express_code),
+        ("revqc_clicsequr_business_user_code", "Revenu Québec", "QC", "business_user_code", payload.revqc_clicsequr_business_user_code),
+        ("revqc_clicsequr_business_password", "Revenu Québec", "QC", "business_password", payload.revqc_clicsequr_business_password),
+        ("revqc_clicsequr_authenticator_code", "Revenu Québec", "QC", "authenticator_code", payload.revqc_clicsequr_authenticator_code),
+        ("revqc_authorization", "Revenu Québec", "QC", "authorization", payload.revqc_authorization),
+    ):
+        if value:
+            company.credentials.append(
+                CompanyCredential(
+                    credential_kind=credential_kind,
+                    agency=agency,
+                    jurisdiction=jurisdiction,
+                    key_name=key_name,
+                    secret_value_encrypted=value,
+                    is_active=True,
+                )
+            )
 
 
 def _allowed_client_ids(db: Session, user: User) -> list[int]:
@@ -156,9 +216,8 @@ def create_company_under_client(
         contact_email=payload.contact_email,
         contact_phone=payload.contact_phone,
         address=payload.address,
-        cra_business_number=payload.cra_business_number,
-        revqc_neq_number=payload.revqc_neq_number,
     )
+    _build_legacy_compat_records(company, payload)
     db.add(company)
     db.commit()
 

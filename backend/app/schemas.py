@@ -59,6 +59,51 @@ class ClientCredentialsOut(BaseModel):
     client_id: int
 
 
+class CompanyRegistrationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    company_id: int
+    authority_name: str
+    registry_type: str
+    jurisdiction: str | None = None
+    registration_number: str | None = None
+    status: str | None = None
+    effective_date: date | None = None
+    end_date: date | None = None
+    source: str | None = None
+    last_verified_at: datetime | None = None
+
+
+class TaxAccountOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    company_id: int
+    agency: str
+    jurisdiction: str | None = None
+    account_type: str | None = None
+    account_number: str | None = None
+    required_flag: bool = False
+    status: str | None = None
+    filing_frequency: str | None = None
+    next_due_date: date | None = None
+    last_filed_date: date | None = None
+
+
+class CompanyCredentialOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    company_id: int
+    credential_kind: str
+    agency: str | None = None
+    jurisdiction: str | None = None
+    key_name: str | None = None
+    username: str | None = None
+    is_active: bool = True
+
+
 class CompanyOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -86,6 +131,9 @@ class CompanyOut(BaseModel):
     report_requirements: list["ReportRequirementOut"] = Field(default_factory=list)
     report_records: list["ReportRecordOut"] = Field(default_factory=list)
     notes: list["NoteOut"] = Field(default_factory=list)
+    registrations: list[CompanyRegistrationOut] = Field(default_factory=list)
+    tax_accounts: list[TaxAccountOut] = Field(default_factory=list)
+    credentials: list[CompanyCredentialOut] = Field(default_factory=list)
 
 
 class ReportRequirementOut(BaseModel):
@@ -200,7 +248,16 @@ class CompanyCreate(BaseModel):
     contact_phone: str | None = None
     address: str | None = None
     cra_business_number: str | None = None
+    cra_corporation_key: str | None = None
+    cra_authorization: str | None = None
+    cra_manage_corporation: str | None = None
     revqc_neq_number: str | None = None
+    revqc_identification_number: str | None = None
+    revqc_clicsequr_express_code: str | None = None
+    revqc_clicsequr_business_user_code: str | None = None
+    revqc_clicsequr_business_password: str | None = None
+    revqc_clicsequr_authenticator_code: str | None = None
+    revqc_authorization: str | None = None
 
 
 class CompanyUpdate(BaseModel):
