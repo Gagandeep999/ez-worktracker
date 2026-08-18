@@ -1,4 +1,4 @@
-# Simplify Bookkeeping Workspace
+# Simplify Bookkeeping Workspace. 
 
 This repository is a separated workspace for a bookkeeping operations tool with three deployable parts:
 
