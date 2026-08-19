@@ -31,7 +31,16 @@ type CompanyForm = {
   contact_phone: string;
   address: string;
   cra_business_number: string;
+  cra_corporation_key: string;
+  cra_authorization: string;
+  cra_manage_corporation: string;
   revqc_neq_number: string;
+  revqc_identification_number: string;
+  revqc_clicsequr_express_code: string;
+  revqc_clicsequr_business_user_code: string;
+  revqc_clicsequr_business_password: string;
+  revqc_clicsequr_authenticator_code: string;
+  revqc_authorization: string;
 };
 
 export default function ManageCompaniesPage() {
@@ -51,7 +60,16 @@ export default function ManageCompaniesPage() {
     contact_phone: "",
     address: "",
     cra_business_number: "",
+    cra_corporation_key: "",
+    cra_authorization: "",
+    cra_manage_corporation: "",
     revqc_neq_number: "",
+    revqc_identification_number: "",
+    revqc_clicsequr_express_code: "",
+    revqc_clicsequr_business_user_code: "",
+    revqc_clicsequr_business_password: "",
+    revqc_clicsequr_authenticator_code: "",
+    revqc_authorization: "",
   });
 
   useEffect(() => {
@@ -118,7 +136,16 @@ export default function ManageCompaniesPage() {
           contact_phone: form.contact_phone.trim() || null,
           address: form.address.trim() || null,
           cra_business_number: form.cra_business_number.trim() || null,
+          cra_corporation_key: form.cra_corporation_key.trim() || null,
+          cra_authorization: form.cra_authorization.trim() || null,
+          cra_manage_corporation: form.cra_manage_corporation.trim() || null,
           revqc_neq_number: form.revqc_neq_number.trim() || null,
+          revqc_identification_number: form.revqc_identification_number.trim() || null,
+          revqc_clicsequr_express_code: form.revqc_clicsequr_express_code.trim() || null,
+          revqc_clicsequr_business_user_code: form.revqc_clicsequr_business_user_code.trim() || null,
+          revqc_clicsequr_business_password: form.revqc_clicsequr_business_password.trim() || null,
+          revqc_clicsequr_authenticator_code: form.revqc_clicsequr_authenticator_code.trim() || null,
+          revqc_authorization: form.revqc_authorization.trim() || null,
         }),
       });
 
@@ -139,7 +166,16 @@ export default function ManageCompaniesPage() {
         contact_phone: "",
         address: "",
         cra_business_number: "",
+        cra_corporation_key: "",
+        cra_authorization: "",
+        cra_manage_corporation: "",
         revqc_neq_number: "",
+        revqc_identification_number: "",
+        revqc_clicsequr_express_code: "",
+        revqc_clicsequr_business_user_code: "",
+        revqc_clicsequr_business_password: "",
+        revqc_clicsequr_authenticator_code: "",
+        revqc_authorization: "",
       });
       setCreateOpen(false);
     } catch (createError) {

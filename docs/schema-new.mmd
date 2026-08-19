@@ -1,0 +1,153 @@
+erDiagram
+    CLIENTS {
+        int id PK
+        varchar name
+        varchar status
+        varchar contact_email
+        varchar contact_phone
+        text address
+        timestamp created_at
+        date date_of_birth
+        varchar sin
+    }
+
+    USERS {
+        int id PK
+        varchar email
+        varchar password_hash
+        varchar full_name
+        varchar role
+        timestamp created_at
+    }
+
+    CLIENT_ACCESS {
+        int id PK
+        int user_id FK
+        int client_id FK
+        int assigned_by_user_id FK
+        timestamp created_at
+    }
+
+    COMPANIES {
+        int id PK
+        int client_id FK
+        varchar legal_name
+        varchar trade_name
+        varchar status
+        varchar industry
+        varchar contact_email
+        varchar contact_phone
+        text address
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    COMPANY_REGISTRATIONS {
+        int id PK
+        int company_id FK
+        varchar authority_name
+        varchar registry_type
+        varchar jurisdiction
+        varchar registration_number
+        varchar status
+        date effective_date
+        date end_date
+        varchar source
+        timestamp last_verified_at
+    }
+
+    TAX_ACCOUNTS {
+        int id PK
+        int company_id FK
+        varchar agency
+        varchar jurisdiction
+        varchar account_type
+        varchar account_number
+        boolean required_flag
+        varchar status
+        varchar filing_frequency
+        date next_due_date
+        date last_filed_date
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    REPORT_REQUIREMENTS {
+        int id PK
+        int company_id FK
+        varchar report_name
+        varchar authority
+        varchar frequency
+        boolean is_mandatory
+        boolean is_active
+        text notes
+        date next_due_date
+        timestamp created_at
+    }
+
+    REPORT_RECORDS {
+        int id PK
+        int company_id FK
+        varchar report_name
+        varchar period
+        date due_date
+        varchar status
+        text notes
+        timestamp completed_at
+        timestamp created_at
+    }
+
+    NOTES {
+        int id PK
+        int client_id FK
+        int company_id FK
+        int created_by_user_id FK
+        text body
+        timestamp created_at
+    }
+
+    LEARNING_ENTRIES {
+        int id PK
+        int created_by_user_id FK
+        text body
+        timestamp created_at
+    }
+
+    AUDIT_LOGS {
+        int id PK
+        int actor_user_id FK
+        varchar action
+        varchar entity_type
+        varchar entity_id
+        json payload
+        timestamp created_at
+    }
+
+    COMPANY_CREDENTIALS {
+        int id PK
+        int company_id FK
+        varchar credential_kind
+        varchar agency
+        varchar jurisdiction
+        varchar key_name
+        text secret_value_encrypted
+        varchar username
+        varchar password_encrypted
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    CLIENTS ||--o{ COMPANIES : owns
+    USERS ||--o{ CLIENT_ACCESS : grants_access
+    CLIENTS ||--o{ CLIENT_ACCESS : assigned_to
+    COMPANIES ||--o{ COMPANY_REGISTRATIONS : has
+    COMPANIES ||--o{ TAX_ACCOUNTS : has
+    COMPANIES ||--o{ REPORT_REQUIREMENTS : tracks
+    COMPANIES ||--o{ REPORT_RECORDS : records
+    CLIENTS ||--o{ NOTES : attached_to
+    COMPANIES ||--o{ NOTES : attached_to
+    USERS ||--o{ NOTES : creates
+    USERS ||--o{ LEARNING_ENTRIES : creates
+    USERS ||--o{ AUDIT_LOGS : performs
+    COMPANIES ||--o{ COMPANY_CREDENTIALS : stores

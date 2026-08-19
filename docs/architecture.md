@@ -28,6 +28,51 @@ The system should be centered around the following linked entities:
 - Invoice
 - Audit log
 
+## Live Neon Schema Snapshot
+
+The live Neon database was inspected directly on 2026-08-17 and the current public tables in the database are:
+
+- `alembic_version`
+- `audit_logs`
+- `client_access`
+- `clients`
+- `companies`
+- `learning_entries`
+- `notes`
+- `report_records`
+- `report_requirements`
+- `users`
+
+The current live schema is centered on the following actual entities:
+
+- `users`: authentication and role-based access
+- `clients`: external client records
+- `companies`: company records under a client
+- `client_access`: assignments between users and clients
+- `report_requirements`: recurring reporting obligations
+- `report_records`: history or state for individual reporting events
+- `notes`: notes tied to a client and/or company
+- `learning_entries`: learning record content
+- `audit_logs`: system activity history
+
+The live database currently stores CRA and Revenu Québec data directly on the `companies` table, for example:
+
+- `cra_business_number`
+- `cra_corporation_key`
+- `cra_authorization`
+- `cra_manage_corporation`
+- `revqc_neq_number`
+- `revqc_identification_number`
+- `revqc_clicsequr_*`
+- `revqc_authorization`
+
+This means the database currently reflects a denormalized model where the company row holds the tax credential fields. That is the live state in Neon and should be preserved in migration planning.
+
+See also:
+
+- `docs/neon-schema.md`
+- `docs/neon-schema.mmd`
+
 ## Client Versus User
 
 These are different concepts in the system:

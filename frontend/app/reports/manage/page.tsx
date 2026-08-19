@@ -319,7 +319,7 @@ export default function ManageReportsPage() {
                         </select>
                       </label>
                       <label className="field" style={{ marginBottom: 0, gridColumn: "1 / -1" }}>
-                        <span>Notes</span>
+                        <span>Filing notes</span>
                         <textarea rows={3} value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} />
                       </label>
                     </div>
@@ -387,13 +387,18 @@ export default function ManageReportsPage() {
                           <th>Due date</th>
                           <th>Status</th>
                           <th>Completed</th>
+                          <th>Filing notes</th>
                           <th>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {filteredRecords.map((record) => (
                           <tr key={record.id}>
-                            <td>{record.company_name ?? record.company_id}</td>
+                            <td>
+                              <Link className="table-company-link" href={`/companies/${record.company_id}`}>
+                                {record.company_name ?? record.company_id}
+                              </Link>
+                            </td>
                             <td>{record.report_name}</td>
                             <td>{record.period}</td>
                             <td>{record.due_date ?? "—"}</td>
@@ -412,6 +417,7 @@ export default function ManageReportsPage() {
                               </select>
                             </td>
                             <td>{record.completed_at ? new Date(record.completed_at).toLocaleDateString() : "—"}</td>
+                            <td>{record.notes ?? "—"}</td>
                             <td>
                               <button
                                 type="button"

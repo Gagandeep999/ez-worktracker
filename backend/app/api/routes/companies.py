@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, get_database
-from app.models import Client, ClientAccess, Company, Note, ReportRequirement, User
+from app.models import Client, ClientAccess, Company, CompanyCredential, CompanyRegistration, Note, ReportRequirement, TaxAccount, User
 from app.schemas import CompanyCreate, CompanyOut, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
 
 router = APIRouter(prefix="/companies", tags=["companies"])
@@ -62,8 +62,16 @@ def list_companies(db: Session = Depends(get_database), current_user: User = Dep
 
     companies = (
         companies_query
-        .options(joinedload(Company.client), joinedload(Company.report_requirements), joinedload(Company.notes).joinedload(Note.created_by))
-        .order_by(Company.name.asc())
+        .options(
+            joinedload(Company.client),
+            joinedload(Company.report_requirements),
+            joinedload(Company.report_records),
+            joinedload(Company.notes).joinedload(Note.created_by),
+            joinedload(Company.registrations),
+            joinedload(Company.tax_accounts),
+            joinedload(Company.credentials),
+        )
+        .order_by(Company.legal_name.asc())
         .all()
     )
     return companies
@@ -94,16 +102,32 @@ def create_company(
         contact_email=payload.contact_email,
         contact_phone=payload.contact_phone,
         address=payload.address,
-        cra_business_number=payload.cra_business_number,
-        revqc_neq_number=payload.revqc_neq_number,
     )
+    company.cra_business_number = payload.cra_business_number
+    company.revqc_neq_number = payload.revqc_neq_number
+    company.cra_corporation_key = payload.cra_corporation_key
+    company.cra_authorization = payload.cra_authorization
+    company.cra_manage_corporation = payload.cra_manage_corporation
+    company.revqc_clicsequr_express_code = payload.revqc_clicsequr_express_code
+    company.revqc_clicsequr_business_user_code = payload.revqc_clicsequr_business_user_code
+    company.revqc_clicsequr_business_password = payload.revqc_clicsequr_business_password
+    company.revqc_clicsequr_authenticator_code = payload.revqc_clicsequr_authenticator_code
+    company.revqc_authorization = payload.revqc_authorization
     db.add(company)
     db.commit()
     db.refresh(company)
 
     company = (
         db.query(Company)
-        .options(joinedload(Company.client), joinedload(Company.report_requirements), joinedload(Company.notes).joinedload(Note.created_by))
+        .options(
+            joinedload(Company.client),
+            joinedload(Company.report_requirements),
+            joinedload(Company.report_records),
+            joinedload(Company.notes).joinedload(Note.created_by),
+            joinedload(Company.registrations),
+            joinedload(Company.tax_accounts),
+            joinedload(Company.credentials),
+        )
         .filter(Company.id == company.id)
         .one()
     )
@@ -114,7 +138,15 @@ def create_company(
 def get_company(company_id: int, db: Session = Depends(get_database), current_user: User = Depends(get_current_user)) -> Company:
     company = (
         db.query(Company)
-        .options(joinedload(Company.client), joinedload(Company.report_requirements), joinedload(Company.notes).joinedload(Note.created_by))
+        .options(
+            joinedload(Company.client),
+            joinedload(Company.report_requirements),
+            joinedload(Company.report_records),
+            joinedload(Company.notes).joinedload(Note.created_by),
+            joinedload(Company.registrations),
+            joinedload(Company.tax_accounts),
+            joinedload(Company.credentials),
+        )
         .filter(Company.id == company_id)
         .one_or_none()
     )
@@ -149,6 +181,9 @@ def update_company(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
 
     for field, value in payload.model_dump(exclude_unset=True).items():
+        if field in {"cra_business_number", "cra_corporation_key", "cra_authorization", "cra_manage_corporation", "revqc_neq_number", "revqc_identification_number", "revqc_clicsequr_express_code", "revqc_clicsequr_business_user_code", "revqc_clicsequr_business_password", "revqc_clicsequr_authenticator_code", "revqc_authorization"}:
+            setattr(company, field, value)
+            continue
         setattr(company, field, value)
 
     db.commit()
@@ -156,7 +191,15 @@ def update_company(
 
     company = (
         db.query(Company)
-        .options(joinedload(Company.client), joinedload(Company.report_requirements), joinedload(Company.notes).joinedload(Note.created_by))
+        .options(
+            joinedload(Company.client),
+            joinedload(Company.report_requirements),
+            joinedload(Company.report_records),
+            joinedload(Company.notes).joinedload(Note.created_by),
+            joinedload(Company.registrations),
+            joinedload(Company.tax_accounts),
+            joinedload(Company.credentials),
+        )
         .filter(Company.id == company_id)
         .one()
     )

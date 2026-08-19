@@ -134,6 +134,7 @@ export default function MyFilingsPage() {
                       <th>Period</th>
                       <th>Due date</th>
                       <th>Status</th>
+                      <th>Filing notes</th>
                       <th>Completed</th>
                     </tr>
                   </thead>
@@ -147,6 +148,7 @@ export default function MyFilingsPage() {
                         <td>
                           <span className={getStatusClassName(record.status)}>{record.status}</span>
                         </td>
+                        <td>{record.notes ?? "—"}</td>
                         <td>{formatDate(record.completed_at)}</td>
                       </tr>
                     ))}
@@ -163,6 +165,7 @@ export default function MyFilingsPage() {
                       <p>Period: {record.period}</p>
                       <p>Due date: {formatDate(record.due_date)}</p>
                       <p>Status: {record.status}</p>
+                      <p>Filing notes: {record.notes ?? "None"}</p>
                       <p>Completed: {formatDate(record.completed_at)}</p>
                     </article>
                   ))}
