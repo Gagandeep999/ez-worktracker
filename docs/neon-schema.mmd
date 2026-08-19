@@ -1,0 +1,114 @@
+erDiagram
+    USERS {
+        int id
+        varchar email
+        varchar password_hash
+        varchar full_name
+        varchar role
+        timestamp created_at
+    }
+
+    CLIENTS {
+        int id
+        varchar name
+        varchar status
+        varchar contact_email
+        varchar contact_phone
+        text address
+        timestamp created_at
+        date date_of_birth
+        varchar sin
+    }
+
+    COMPANIES {
+        int id
+        int client_id
+        varchar name
+        varchar status
+        varchar industry
+        varchar contact_email
+        varchar contact_phone
+        text address
+        varchar cra_business_number
+        varchar cra_corporation_key
+        varchar cra_authorization
+        varchar cra_manage_corporation
+        varchar revqc_neq_number
+        varchar revqc_identification_number
+        varchar revqc_clicsequr_express_code
+        varchar revqc_clicsequr_business_user_code
+        varchar revqc_clicsequr_business_password
+        varchar revqc_clicsequr_authenticator_code
+        varchar revqc_authorization
+        timestamp created_at
+        varchar corporation_number
+    }
+
+    CLIENT_ACCESS {
+        int id
+        int user_id
+        int client_id
+        int assigned_by_user_id
+        timestamp created_at
+    }
+
+    REPORT_REQUIREMENTS {
+        int id
+        int company_id
+        varchar report_name
+        varchar authority
+        varchar frequency
+        boolean is_mandatory
+        boolean is_active
+        text notes
+        timestamp created_at
+        date next_due_date
+    }
+
+    REPORT_RECORDS {
+        int id
+        int company_id
+        varchar report_name
+        varchar period
+        date due_date
+        varchar status
+        text notes
+        timestamp completed_at
+        timestamp created_at
+    }
+
+    NOTES {
+        int id
+        int client_id
+        int company_id
+        int created_by_user_id
+        text body
+        timestamp created_at
+    }
+
+    LEARNING_ENTRIES {
+        int id
+        int created_by_user_id
+        text body
+        timestamp created_at
+    }
+
+    AUDIT_LOGS {
+        int id
+        int actor_user_id
+        varchar action
+        varchar entity_type
+        varchar entity_id
+        json payload
+        timestamp created_at
+    }
+
+    CLIENTS ||--o{ COMPANIES : owns
+    USERS ||--o{ CLIENT_ACCESS : grants_access
+    CLIENTS ||--o{ CLIENT_ACCESS : assigned_to
+    COMPANIES ||--o{ REPORT_REQUIREMENTS : tracks
+    COMPANIES ||--o{ REPORT_RECORDS : records
+    CLIENTS ||--o{ NOTES : attached_to
+    COMPANIES ||--o{ NOTES : attached_to
+    USERS ||--o{ NOTES : creates
+    USERS ||--o{ AUDIT_LOGS : performs

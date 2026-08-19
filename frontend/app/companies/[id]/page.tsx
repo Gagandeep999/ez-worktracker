@@ -13,6 +13,37 @@ type ClientSummary = {
   contact_phone: string | null;
 };
 
+type CompanyRegistration = {
+  id: number;
+  authority_name: string;
+  registry_type: string;
+  jurisdiction: string | null;
+  registration_number: string | null;
+  status: string | null;
+};
+
+type TaxAccount = {
+  id: number;
+  agency: string;
+  jurisdiction: string | null;
+  account_type: string | null;
+  account_number: string | null;
+  required_flag: boolean;
+  status: string | null;
+};
+
+type CompanyCredential = {
+  id: number;
+  credential_kind: string;
+  agency: string | null;
+  jurisdiction: string | null;
+  key_name: string | null;
+  username: string | null;
+  secret_value_encrypted: string | null;
+  password_encrypted: string | null;
+  is_active: boolean;
+};
+
 type Company = {
   id: number;
   name: string;
@@ -36,6 +67,9 @@ type Company = {
   client: ClientSummary | null;
   report_requirements: ReportRequirement[];
   notes: CompanyNote[];
+  registrations: CompanyRegistration[];
+  tax_accounts: TaxAccount[];
+  credentials: CompanyCredential[];
 };
 
 type ReportCatalogItem = {
@@ -176,6 +210,30 @@ export default function CompanyDetailPage() {
   });
   const [newNote, setNewNote] = useState<NoteForm>({ body: "" });
 
+  function getCompanyRegistrationValue(key: "corporation_number" | "status" | "authority_name") {
+    const match = company?.registrations?.find((registration) =>
+      registration.authority_name.toLowerCase().includes("corporation") || registration.registry_type === "federal",
+    );
+    if (!match) {
+      return "";
+    }
+    if (key === "corporation_number") return match.registration_number ?? "";
+    if (key === "status") return match.status ?? "";
+    return match.authority_name;
+  }
+
+  function getTaxAccountValue(agency: string, field: "account_number" | "jurisdiction") {
+    const match = company?.tax_accounts?.find((account) => account.agency === agency);
+    if (!match) {
+      return "";
+    }
+    return field === "account_number" ? match.account_number ?? "" : match.jurisdiction ?? "";
+  }
+
+  function getCredentialValue(credentialKind: string) {
+    return company?.credentials?.find((credential) => credential.credential_kind === credentialKind)?.secret_value_encrypted ?? "";
+  }
+
   function toggleSection(section: keyof typeof openSections) {
     setOpenSections((current) => ({
       ...current,
@@ -244,23 +302,23 @@ export default function CompanyDetailPage() {
         setForm({
           client_id: companyData.client?.id?.toString() ?? "",
           name: companyData.name,
-          corporation_number: companyData.corporation_number ?? "",
+          corporation_number: getCompanyRegistrationValue("corporation_number") || companyData.corporation_number || "",
           status: companyData.status,
           industry: companyData.industry ?? "",
           contact_email: companyData.contact_email ?? "",
           contact_phone: companyData.contact_phone ?? "",
           address: companyData.address ?? "",
-          cra_business_number: companyData.cra_business_number ?? "",
-          cra_corporation_key: companyData.cra_corporation_key ?? "",
-          cra_authorization: companyData.cra_authorization ?? "",
-          cra_manage_corporation: companyData.cra_manage_corporation ?? "",
-          revqc_neq_number: companyData.revqc_neq_number ?? "",
+          cra_business_number: getTaxAccountValue("CRA", "account_number") || companyData.cra_business_number || "",
+          cra_corporation_key: getCredentialValue("cra_corporation_key") || companyData.cra_corporation_key || "",
+          cra_authorization: getCredentialValue("cra_authorization") || companyData.cra_authorization || "",
+          cra_manage_corporation: getCredentialValue("cra_manage_corporation") || companyData.cra_manage_corporation || "",
+          revqc_neq_number: getTaxAccountValue("Revenu Québec", "account_number") || companyData.revqc_neq_number || "",
           revqc_identification_number: companyData.revqc_identification_number ?? "",
-          revqc_clicsequr_express_code: companyData.revqc_clicsequr_express_code ?? "",
-          revqc_clicsequr_business_user_code: companyData.revqc_clicsequr_business_user_code ?? "",
-          revqc_clicsequr_business_password: companyData.revqc_clicsequr_business_password ?? "",
-          revqc_clicsequr_authenticator_code: companyData.revqc_clicsequr_authenticator_code ?? "",
-          revqc_authorization: companyData.revqc_authorization ?? "",
+          revqc_clicsequr_express_code: getCredentialValue("revqc_clicsequr_express_code") || companyData.revqc_clicsequr_express_code || "",
+          revqc_clicsequr_business_user_code: getCredentialValue("revqc_clicsequr_business_user_code") || companyData.revqc_clicsequr_business_user_code || "",
+          revqc_clicsequr_business_password: getCredentialValue("revqc_clicsequr_business_password") || companyData.revqc_clicsequr_business_password || "",
+          revqc_clicsequr_authenticator_code: getCredentialValue("revqc_clicsequr_authenticator_code") || companyData.revqc_clicsequr_authenticator_code || "",
+          revqc_authorization: getCredentialValue("revqc_authorization") || companyData.revqc_authorization || "",
         });
         setNewReport({
           report_name: "",
