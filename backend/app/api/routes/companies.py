@@ -70,7 +70,7 @@ def list_companies(db: Session = Depends(get_database), current_user: User = Dep
             joinedload(Company.tax_accounts),
             joinedload(Company.credentials),
         )
-        .order_by(Company.name.asc())
+        .order_by(Company.legal_name.asc())
         .all()
     )
     return companies

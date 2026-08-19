@@ -68,7 +68,7 @@ def search_records(
 
     if record_type in {"all", "company"}:
         company_filters = [
-            func.lower(Company.name).like(f"%{normalized_name_query}%"),
+            func.lower(Company.legal_name).like(f"%{normalized_name_query}%"),
             func.lower(Client.name).like(f"%{normalized_name_query}%"),
         ]
         if normalized_phone_query:
@@ -83,7 +83,7 @@ def search_records(
         if current_user.role != "admin":
             company_query = company_query.filter(Company.client_id.in_(allowed_client_ids))
 
-        company_rows = company_query.order_by(Company.name.asc()).limit(limit).all()
+        company_rows = company_query.order_by(Company.legal_name.asc()).limit(limit).all()
         for company, client in company_rows:
             result_items.append(
                 SearchResultOut(
