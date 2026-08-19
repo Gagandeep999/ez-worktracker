@@ -31,6 +31,7 @@ export default function ManageReportsPage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState<ReportRecord | null>(null);
   const [canManageReports, setCanManageReports] = useState(false);
   const [updatingIds, setUpdatingIds] = useState<number[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("all");
@@ -149,6 +150,72 @@ export default function ManageReportsPage() {
     }
   }
 
+  function openCreateModal() {
+    setEditingRecord(null);
+    setForm({ company_id: "", report_name: "", period: "", due_date: "", status: "Not started", notes: "" });
+    setCreateOpen(true);
+  }
+
+  function openEditModal(record: ReportRecord) {
+    setEditingRecord(record);
+    setForm({
+      company_id: String(record.company_id),
+      report_name: record.report_name,
+      period: record.period,
+      due_date: record.due_date ?? "",
+      status: record.status,
+      notes: record.notes ?? "",
+    });
+    setCreateOpen(true);
+  }
+
+  async function handleSaveRecord(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingRecord) {
+      await handleCreateRecord(event);
+      return;
+    }
+
+    const token = window.localStorage.getItem("simplify_access_token");
+    if (!token || !form.company_id) return;
+    try {
+      setSaving(true);
+      setError(null);
+      const response = await fetch(`${apiBaseUrl}/reports/${editingRecord.id}`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          company_id: Number(form.company_id),
+          report_name: form.report_name.trim(),
+          period: form.period.trim(),
+          due_date: form.due_date || null,
+          status: form.status,
+          notes: form.notes.trim() || null,
+        }),
+      });
+      if (!response.ok) {
+        const payload: { detail?: string } = await response.json().catch(() => ({}));
+        throw new Error(payload.detail ?? "Unable to update report record");
+      }
+      const updatedRecord: ReportRecord = await response.json();
+      setRecords((current) => current.map((record) => (record.id === updatedRecord.id ? updatedRecord : record)));
+      setCreateOpen(false);
+      setEditingRecord(null);
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : "Unable to update report record");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteFromModal() {
+    if (!editingRecord || !window.confirm("Delete this filing record? This cannot be undone.")) return;
+    if (await handleDeleteRecord(editingRecord.id)) {
+      setCreateOpen(false);
+      setEditingRecord(null);
+    }
+  }
+
   async function handleStatusUpdate(record: ReportRecord, nextStatus: string) {
     const token = window.localStorage.getItem("simplify_access_token");
     if (!token) {
@@ -189,7 +256,7 @@ export default function ManageReportsPage() {
   async function handleDeleteRecord(recordId: number) {
     const token = window.localStorage.getItem("simplify_access_token");
     if (!token) {
-      return;
+      return false;
     }
 
     try {
@@ -207,8 +274,10 @@ export default function ManageReportsPage() {
       }
 
       setRecords((current) => current.filter((record) => record.id !== recordId));
+      return true;
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Unable to delete report record");
+      return false;
     } finally {
       setUpdatingIds((current) => current.filter((id) => id !== recordId));
     }
@@ -258,7 +327,7 @@ export default function ManageReportsPage() {
               Manage Companies
             </Link>
             {canManageReports ? (
-              <button className="button" type="button" onClick={() => setCreateOpen(true)}>
+              <button className="button" type="button" onClick={openCreateModal}>
                 New Filing Record
               </button>
             ) : null}
@@ -272,7 +341,7 @@ export default function ManageReportsPage() {
               <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Create filing record"
+                aria-label={editingRecord ? "Edit filing record" : "Create filing record"}
                 className="modal-overlay"
                 onClick={() => setCreateOpen(false)}
                 style={{ padding: 20 }}
@@ -281,9 +350,9 @@ export default function ManageReportsPage() {
                   className="panel manage-entity-modal"
                   onClick={(event) => event.stopPropagation()}
                 >
-                  <div className="eyebrow">New filing record</div>
-                  <h3 style={{ marginBottom: 12 }}>Create filing record</h3>
-                  <form onSubmit={handleCreateRecord} style={{ display: "grid", gap: 12 }}>
+                  <div className="eyebrow">{editingRecord ? "Edit filing record" : "New filing record"}</div>
+                  <h3 style={{ marginBottom: 12 }}>{editingRecord ? "Edit filing record" : "Create filing record"}</h3>
+                  <form onSubmit={handleSaveRecord} style={{ display: "grid", gap: 12 }}>
                     <div className="section-grid" style={{ marginTop: 0 }}>
                       <label className="field" style={{ marginBottom: 0 }}>
                         <span>Company</span>
@@ -327,8 +396,13 @@ export default function ManageReportsPage() {
                       <button className="button-secondary" type="button" onClick={() => setCreateOpen(false)}>
                         Cancel
                       </button>
+                      {editingRecord ? (
+                        <button className="button-secondary" type="button" onClick={() => void handleDeleteFromModal()} disabled={saving || updatingIds.includes(editingRecord.id)}>
+                          Delete
+                        </button>
+                      ) : null}
                       <button className="button" type="submit" disabled={saving || !form.company_id}>
-                        {saving ? "Creating..." : "Create filing record"}
+                        {saving ? (editingRecord ? "Saving..." : "Creating...") : editingRecord ? "Save changes" : "Create filing record"}
                       </button>
                     </div>
                   </form>
@@ -422,10 +496,10 @@ export default function ManageReportsPage() {
                               <button
                                 type="button"
                                 className="button-secondary table-action-button"
-                                onClick={() => void handleDeleteRecord(record.id)}
+                                onClick={() => openEditModal(record)}
                                 disabled={updatingIds.includes(record.id)}
                               >
-                                Delete
+                                Edit
                               </button>
                             </td>
                           </tr>
