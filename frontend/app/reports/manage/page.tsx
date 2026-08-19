@@ -319,7 +319,7 @@ export default function ManageReportsPage() {
                         </select>
                       </label>
                       <label className="field" style={{ marginBottom: 0, gridColumn: "1 / -1" }}>
-                        <span>Notes</span>
+                        <span>Filing notes</span>
                         <textarea rows={3} value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} />
                       </label>
                     </div>
@@ -387,6 +387,7 @@ export default function ManageReportsPage() {
                           <th>Due date</th>
                           <th>Status</th>
                           <th>Completed</th>
+                          <th>Filing notes</th>
                           <th>Actions</th>
                         </tr>
                       </thead>
@@ -412,6 +413,7 @@ export default function ManageReportsPage() {
                               </select>
                             </td>
                             <td>{record.completed_at ? new Date(record.completed_at).toLocaleDateString() : "—"}</td>
+                            <td>{record.notes ?? "—"}</td>
                             <td>
                               <button
                                 type="button"
