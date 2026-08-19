@@ -394,7 +394,11 @@ export default function ManageReportsPage() {
                       <tbody>
                         {filteredRecords.map((record) => (
                           <tr key={record.id}>
-                            <td>{record.company_name ?? record.company_id}</td>
+                            <td>
+                              <Link className="table-company-link" href={`/companies/${record.company_id}`}>
+                                {record.company_name ?? record.company_id}
+                              </Link>
+                            </td>
                             <td>{record.report_name}</td>
                             <td>{record.period}</td>
                             <td>{record.due_date ?? "—"}</td>

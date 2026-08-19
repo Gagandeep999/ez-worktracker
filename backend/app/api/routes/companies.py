@@ -65,6 +65,7 @@ def list_companies(db: Session = Depends(get_database), current_user: User = Dep
         .options(
             joinedload(Company.client),
             joinedload(Company.report_requirements),
+            joinedload(Company.report_records),
             joinedload(Company.notes).joinedload(Note.created_by),
             joinedload(Company.registrations),
             joinedload(Company.tax_accounts),
@@ -121,6 +122,7 @@ def create_company(
         .options(
             joinedload(Company.client),
             joinedload(Company.report_requirements),
+            joinedload(Company.report_records),
             joinedload(Company.notes).joinedload(Note.created_by),
             joinedload(Company.registrations),
             joinedload(Company.tax_accounts),
@@ -139,6 +141,7 @@ def get_company(company_id: int, db: Session = Depends(get_database), current_us
         .options(
             joinedload(Company.client),
             joinedload(Company.report_requirements),
+            joinedload(Company.report_records),
             joinedload(Company.notes).joinedload(Note.created_by),
             joinedload(Company.registrations),
             joinedload(Company.tax_accounts),
@@ -191,6 +194,7 @@ def update_company(
         .options(
             joinedload(Company.client),
             joinedload(Company.report_requirements),
+            joinedload(Company.report_records),
             joinedload(Company.notes).joinedload(Note.created_by),
             joinedload(Company.registrations),
             joinedload(Company.tax_accounts),

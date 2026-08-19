@@ -66,6 +66,7 @@ type Company = {
   revqc_authorization: string | null;
   client: ClientSummary | null;
   report_requirements: ReportRequirement[];
+  report_records: ReportRecord[];
   notes: CompanyNote[];
   registrations: CompanyRegistration[];
   tax_accounts: TaxAccount[];
@@ -110,6 +111,18 @@ type ReportRequirement = {
   is_active: boolean;
   next_due_date: string | null;
   notes: string | null;
+};
+
+type ReportRecord = {
+  id: number;
+  company_id: number;
+  report_name: string;
+  period: string;
+  due_date: string | null;
+  status: string;
+  notes: string | null;
+  completed_at: string | null;
+  created_at: string;
 };
 
 type ReportForm = {
@@ -179,6 +192,7 @@ export default function CompanyDetailPage() {
     profile: false,
     cra: false,
     revqc: false,
+    filingRecords: false,
     obligations: true,
     notes: false,
   });
@@ -761,6 +775,45 @@ export default function CompanyDetailPage() {
 
               <article className="accordion-card panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
                 <CollapsibleSection
+                  title="Filing records"
+                  open={openSections.filingRecords}
+                  onToggle={() => toggleSection("filingRecords")}
+                  description="Read-only filing history for this company"
+                >
+                  {company.report_records.length === 0 ? <p>No filing records yet.</p> : null}
+                  {company.report_records.length > 0 ? (
+                    <div className="table-only" style={{ overflowX: "auto" }}>
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th>Report</th>
+                            <th>Period</th>
+                            <th>Due date</th>
+                            <th>Status</th>
+                            <th>Filing notes</th>
+                            <th>Completed</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {company.report_records.map((record) => (
+                            <tr key={record.id}>
+                              <td>{record.report_name}</td>
+                              <td>{record.period}</td>
+                              <td>{formatDate(record.due_date)}</td>
+                              <td>{record.status}</td>
+                              <td>{record.notes ?? "-"}</td>
+                              <td>{formatDate(record.completed_at)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : null}
+                </CollapsibleSection>
+              </article>
+
+              <article className="accordion-card panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
+                <CollapsibleSection
                   title="Notes and work items"
                   open={openSections.notes}
                   onToggle={() => toggleSection("notes")}
@@ -850,6 +903,31 @@ export default function CompanyDetailPage() {
                     <p>Authenticator code: {company.revqc_clicsequr_authenticator_code ?? "Not set"}</p>
                     <p>Authorization: {company.revqc_authorization ?? "Not set"}</p>
                   </div>
+                </CollapsibleSection>
+              </article>
+
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection
+                  title="Filing records"
+                  open={openSections.filingRecords}
+                  onToggle={() => toggleSection("filingRecords")}
+                  description="Read-only filing history for this company"
+                >
+                  {company.report_records.length === 0 ? <p>No filing records yet.</p> : null}
+                  {company.report_records.length > 0 ? (
+                    <div className="company-readonly-list">
+                      {company.report_records.map((record) => (
+                        <div key={record.id} className="company-note-item">
+                          <strong>{record.report_name}</strong>
+                          <p>Period: {record.period}</p>
+                          <p>Due date: {formatDate(record.due_date)}</p>
+                          <p>Status: {record.status}</p>
+                          <p>Filing notes: {record.notes ?? "None"}</p>
+                          <p>Completed: {formatDate(record.completed_at)}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </CollapsibleSection>
               </article>
 
