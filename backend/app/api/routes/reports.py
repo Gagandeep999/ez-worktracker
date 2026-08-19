@@ -112,12 +112,24 @@ def update_report_record(
     if record is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report record not found")
 
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        if field == "completed_at":
-            setattr(record, field, value)
-            continue
-        if value is not None:
-            setattr(record, field, value)
+    changes = payload.model_dump(exclude_unset=True)
+    if "company_id" in changes:
+        company = db.query(Company).filter(Company.id == changes["company_id"]).one_or_none()
+        if company is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found")
+        record.company_id = changes["company_id"]
+    if "report_name" in changes:
+        if not changes["report_name"].strip():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Report name is required")
+        record.report_name = changes["report_name"].strip()
+    if "period" in changes:
+        if not changes["period"].strip():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Period is required")
+        record.period = changes["period"].strip()
+    for field in ("due_date", "notes", "completed_at"):
+        if field in changes:
+            value = changes[field]
+            setattr(record, field, value.strip() if field == "notes" and value else value)
 
     if payload.status is not None:
         record.status = payload.status
