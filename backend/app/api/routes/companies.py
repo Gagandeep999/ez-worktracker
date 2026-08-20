@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, get_database
 from app.models import Client, ClientAccess, Company, CompanyCredential, CompanyRegistration, Note, ReportRequirement, TaxAccount, User
-from app.schemas import CompanyCreate, CompanyOut, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
+from app.schemas import CompanyCreate, CompanyOut, CompanyRegistrationInput, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
 
 router = APIRouter(prefix="/companies", tags=["companies"])
 
@@ -28,6 +28,60 @@ REPORT_CATALOG = [
 ]
 
 REPORT_CATALOG_BY_NAME = {item["report_name"]: item for item in REPORT_CATALOG}
+
+
+def _set_ontario_registration(company: Company, number: str | None, registration_status: str | None) -> None:
+    registration = next((item for item in company.registrations if item.jurisdiction == "Ontario"), None)
+    if not number and not registration_status:
+        if registration is not None:
+            company.registrations.remove(registration)
+        return
+    if registration is None:
+        registration = CompanyRegistration(
+            authority_name="Ontario Business Registry",
+            registry_type="provincial",
+            jurisdiction="Ontario",
+        )
+        company.registrations.append(registration)
+    registration.registration_number = number
+    registration.status = registration_status
+
+
+def _apply_ontario_registration(company: Company, payload: CompanyCreate | CompanyUpdate) -> None:
+    changes = payload.model_dump(exclude_unset=True)
+    if "ontario_registration_number" in changes or "ontario_registration_status" in changes:
+        _set_ontario_registration(
+            company,
+            changes.get("ontario_registration_number", company.ontario_registration_number),
+            changes.get("ontario_registration_status", company.ontario_registration_status),
+        )
+
+
+def _apply_registrations(company: Company, registrations: list[CompanyRegistrationInput]) -> None:
+    for registration_input in registrations:
+        authority_name = registration_input.authority_name.strip()
+        jurisdiction = registration_input.jurisdiction.strip() if registration_input.jurisdiction else None
+        if not authority_name:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Registration authority is required")
+        existing = next(
+            (
+                item for item in company.registrations
+                if item.authority_name == authority_name and item.jurisdiction == jurisdiction
+            ),
+            None,
+        )
+        if not registration_input.registration_number and not registration_input.status:
+            if existing is not None:
+                company.registrations.remove(existing)
+            continue
+        if existing is None:
+            existing = CompanyRegistration(authority_name=authority_name, registry_type=registration_input.registry_type, jurisdiction=jurisdiction)
+            company.registrations.append(existing)
+        existing.authority_name = authority_name
+        existing.registry_type = registration_input.registry_type
+        existing.jurisdiction = jurisdiction
+        existing.registration_number = registration_input.registration_number
+        existing.status = registration_input.status
 
 
 def _allowed_client_ids(db: Session, user: User) -> list[int]:
@@ -113,6 +167,8 @@ def create_company(
     company.revqc_clicsequr_business_password = payload.revqc_clicsequr_business_password
     company.revqc_clicsequr_authenticator_code = payload.revqc_clicsequr_authenticator_code
     company.revqc_authorization = payload.revqc_authorization
+    _apply_ontario_registration(company, payload)
+    _apply_registrations(company, payload.registrations)
     db.add(company)
     db.commit()
     db.refresh(company)
@@ -181,11 +237,16 @@ def update_company(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
 
     for field, value in payload.model_dump(exclude_unset=True).items():
+        if field in {"ontario_registration_number", "ontario_registration_status", "registrations"}:
+            continue
         if field in {"cra_business_number", "cra_corporation_key", "cra_authorization", "cra_manage_corporation", "revqc_neq_number", "revqc_identification_number", "revqc_clicsequr_express_code", "revqc_clicsequr_business_user_code", "revqc_clicsequr_business_password", "revqc_clicsequr_authenticator_code", "revqc_authorization"}:
             setattr(company, field, value)
             continue
         setattr(company, field, value)
 
+        _apply_ontario_registration(company, payload)
+        if payload.registrations is not None:
+            _apply_registrations(company, payload.registrations)
     db.commit()
     db.refresh(company)
 

@@ -247,6 +247,16 @@ class Company(Base):
     def revqc_authorization(self, value: str | None) -> None:
         self._upsert_credential("revqc_authorization", "Revenu Québec", "QC", "authorization", value)
 
+    @property
+    def ontario_registration_number(self) -> str | None:
+        registration = next((item for item in self.registrations if item.jurisdiction == "Ontario"), None)
+        return registration.registration_number if registration else None
+
+    @property
+    def ontario_registration_status(self) -> str | None:
+        registration = next((item for item in self.registrations if item.jurisdiction == "Ontario"), None)
+        return registration.status if registration else None
+
     def _upsert_credential(self, credential_kind: str, agency: str, jurisdiction: str, key_name: str, value: str | None) -> None:
         credential = next((item for item in self.credentials if item.credential_kind == credential_kind), None)
         if value is None:

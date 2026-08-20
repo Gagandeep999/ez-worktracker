@@ -104,6 +104,14 @@ class CompanyCredentialOut(BaseModel):
     is_active: bool = True
 
 
+class CompanyRegistrationInput(BaseModel):
+    authority_name: str
+    registry_type: str = "provincial"
+    jurisdiction: str | None = None
+    registration_number: str | None = None
+    status: str | None = None
+
+
 class CompanyOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -127,6 +135,8 @@ class CompanyOut(BaseModel):
     revqc_clicsequr_business_password: str | None = None
     revqc_clicsequr_authenticator_code: str | None = None
     revqc_authorization: str | None = None
+    ontario_registration_number: str | None = None
+    ontario_registration_status: str | None = None
     client: ClientSummaryOut | None = None
     report_requirements: list["ReportRequirementOut"] = Field(default_factory=list)
     report_records: list["ReportRecordOut"] = Field(default_factory=list)
@@ -258,6 +268,9 @@ class CompanyCreate(BaseModel):
     revqc_clicsequr_business_password: str | None = None
     revqc_clicsequr_authenticator_code: str | None = None
     revqc_authorization: str | None = None
+    ontario_registration_number: str | None = None
+    ontario_registration_status: str | None = None
+    registrations: list[CompanyRegistrationInput] = Field(default_factory=list)
 
 
 class CompanyUpdate(BaseModel):
@@ -280,6 +293,9 @@ class CompanyUpdate(BaseModel):
     revqc_clicsequr_business_password: str | None = None
     revqc_clicsequr_authenticator_code: str | None = None
     revqc_authorization: str | None = None
+    ontario_registration_number: str | None = None
+    ontario_registration_status: str | None = None
+    registrations: list[CompanyRegistrationInput] | None = None
 
 
 class ClientCreate(BaseModel):

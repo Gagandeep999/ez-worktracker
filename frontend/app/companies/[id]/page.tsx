@@ -22,6 +22,14 @@ type CompanyRegistration = {
   status: string | null;
 };
 
+type RegistrationForm = {
+  authority_name: string;
+  registry_type: string;
+  jurisdiction: string;
+  registration_number: string;
+  status: string;
+};
+
 type TaxAccount = {
   id: number;
   agency: string;
@@ -48,6 +56,8 @@ type Company = {
   id: number;
   name: string;
   corporation_number: string | null;
+  ontario_registration_number: string | null;
+  ontario_registration_status: string | null;
   status: string;
   industry: string | null;
   contact_email: string | null;
@@ -84,6 +94,9 @@ type CompanyForm = {
   client_id: string;
   name: string;
   corporation_number: string;
+  ontario_registration_number: string;
+  ontario_registration_status: string;
+  registrations: RegistrationForm[];
   status: string;
   industry: string;
   contact_email: string;
@@ -196,10 +209,14 @@ export default function CompanyDetailPage() {
     obligations: true,
     notes: false,
   });
+  const [visibleDataSections, setVisibleDataSections] = useState({ cra: false, revqc: false, ontario: false });
   const [form, setForm] = useState<CompanyForm>({
     client_id: "",
     name: "",
     corporation_number: "",
+    ontario_registration_number: "",
+    ontario_registration_status: "",
+    registrations: [],
     status: "Currently Active",
     industry: "",
     contact_email: "",
@@ -254,6 +271,32 @@ export default function CompanyDetailPage() {
       [section]: !current[section],
     }));
   }
+
+  function hasValue(value: string | null | undefined) {
+    return Boolean(value?.trim());
+  }
+
+  const hasCraData = Boolean(
+    company && [
+      company.corporation_number,
+      company.cra_business_number,
+      company.cra_corporation_key,
+      company.cra_authorization,
+      company.cra_manage_corporation,
+    ].some(hasValue),
+  );
+  const hasRevqcData = Boolean(
+    company && [
+      company.revqc_neq_number,
+      company.revqc_identification_number,
+      company.revqc_clicsequr_express_code,
+      company.revqc_clicsequr_business_user_code,
+      company.revqc_clicsequr_business_password,
+      company.revqc_clicsequr_authenticator_code,
+      company.revqc_authorization,
+    ].some(hasValue),
+  );
+  const hasOntarioData = Boolean(company && [company.ontario_registration_number, company.ontario_registration_status].some(hasValue));
 
   useEffect(() => {
     const token = window.localStorage.getItem("simplify_access_token");
@@ -311,12 +354,40 @@ export default function CompanyDetailPage() {
         const companyData: Company = await companyResponse.json();
         const catalogData: ReportCatalogItem[] = await catalogResponse.json();
         setCompany(companyData);
+        setVisibleDataSections({
+          cra: [
+            companyData.corporation_number,
+            companyData.cra_business_number,
+            companyData.cra_corporation_key,
+            companyData.cra_authorization,
+            companyData.cra_manage_corporation,
+          ].some(hasValue),
+          revqc: [
+            companyData.revqc_neq_number,
+            companyData.revqc_identification_number,
+            companyData.revqc_clicsequr_express_code,
+            companyData.revqc_clicsequr_business_user_code,
+            companyData.revqc_clicsequr_business_password,
+            companyData.revqc_clicsequr_authenticator_code,
+            companyData.revqc_authorization,
+          ].some(hasValue),
+          ontario: [companyData.ontario_registration_number, companyData.ontario_registration_status].some(hasValue),
+        });
         setReportCatalog(catalogData);
         setClients(clientsResponse ? ((await clientsResponse.json()) as ClientSummary[]) : []);
         setForm({
           client_id: companyData.client?.id?.toString() ?? "",
           name: companyData.name,
           corporation_number: getCompanyRegistrationValue("corporation_number") || companyData.corporation_number || "",
+          ontario_registration_number: companyData.ontario_registration_number ?? "",
+          ontario_registration_status: companyData.ontario_registration_status ?? "",
+          registrations: companyData.registrations.map((registration) => ({
+            authority_name: registration.authority_name,
+            registry_type: registration.registry_type,
+            jurisdiction: registration.jurisdiction ?? "",
+            registration_number: registration.registration_number ?? "",
+            status: registration.status ?? "",
+          })),
           status: companyData.status,
           industry: companyData.industry ?? "",
           contact_email: companyData.contact_email ?? "",
@@ -379,6 +450,17 @@ export default function CompanyDetailPage() {
           contact_email: form.contact_email.trim() || null,
           contact_phone: form.contact_phone.trim() || null,
           address: form.address.trim() || null,
+          ontario_registration_number: form.ontario_registration_number.trim() || null,
+          ontario_registration_status: form.ontario_registration_status.trim() || null,
+          registrations: form.registrations
+            .filter((registration) => registration.authority_name.trim())
+            .map((registration) => ({
+              ...registration,
+              authority_name: registration.authority_name.trim(),
+              jurisdiction: registration.jurisdiction.trim() || null,
+              registration_number: registration.registration_number.trim() || null,
+              status: registration.status.trim() || null,
+            })),
           cra_business_number: form.cra_business_number.trim() || null,
           cra_corporation_key: form.cra_corporation_key.trim() || null,
           cra_authorization: form.cra_authorization.trim() || null,
@@ -645,6 +727,21 @@ export default function CompanyDetailPage() {
                 <button className="button-secondary" type="button" onClick={() => void handleDeleteCompany()} disabled={deleting}>
                   {deleting ? "Deleting..." : "Delete company"}
                 </button>
+                {!visibleDataSections.cra ? (
+                  <button className="button-secondary" type="button" onClick={() => setVisibleDataSections((current) => ({ ...current, cra: true }))}>
+                    Add CRA data
+                  </button>
+                ) : null}
+                {!visibleDataSections.revqc ? (
+                  <button className="button-secondary" type="button" onClick={() => setVisibleDataSections((current) => ({ ...current, revqc: true }))}>
+                    Add Revenu Québec data
+                  </button>
+                ) : null}
+                {!visibleDataSections.ontario ? (
+                  <button className="button-secondary" type="button" onClick={() => setVisibleDataSections((current) => ({ ...current, ontario: true }))}>
+                    Add Ontario registry data
+                  </button>
+                ) : null}
               </div>
 
               <form id="company-detail-form" onSubmit={handleSubmit} className="section-grid" style={{ marginTop: 24 }}>
@@ -699,6 +796,24 @@ export default function CompanyDetailPage() {
                 </article>
 
                 <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
+                  <CollapsibleSection title="Registrations" open={openSections.profile} onToggle={() => toggleSection("profile")} description="Federal, provincial, territorial, and other registry records">
+                    <div style={{ display: "grid", gap: 12 }}>
+                      {form.registrations.map((registration, index) => (
+                        <div key={index} className="section-grid" style={{ marginTop: 0 }}>
+                          <input placeholder="Authority name" value={registration.authority_name} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, authority_name: event.target.value } : item) }))} />
+                          <input placeholder="Province or jurisdiction" value={registration.jurisdiction} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, jurisdiction: event.target.value } : item) }))} />
+                          <input placeholder="Registration number" value={registration.registration_number} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, registration_number: event.target.value } : item) }))} />
+                          <input placeholder="Status" value={registration.status} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, status: event.target.value } : item) }))} />
+                        </div>
+                      ))}
+                      <button className="button-secondary" type="button" onClick={() => setForm((current) => ({ ...current, registrations: [...current.registrations, { authority_name: "", registry_type: "provincial", jurisdiction: "", registration_number: "", status: "" }] }))}>
+                        Add registration
+                      </button>
+                    </div>
+                  </CollapsibleSection>
+                </article>
+
+                {visibleDataSections.cra ? <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
                   <CollapsibleSection
                     title="CRA data"
                     open={openSections.cra}
@@ -728,9 +843,9 @@ export default function CompanyDetailPage() {
                     </label>
                   </div>
                   </CollapsibleSection>
-                </article>
+                </article> : null}
 
-                <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
+                {visibleDataSections.revqc ? <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
                   <CollapsibleSection
                     title="Revenu Québec data"
                     open={openSections.revqc}
@@ -768,7 +883,22 @@ export default function CompanyDetailPage() {
                     </label>
                   </div>
                   </CollapsibleSection>
-                </article>
+                </article> : null}
+
+                {visibleDataSections.ontario ? <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
+                  <CollapsibleSection title="Ontario registry data" open={openSections.profile} onToggle={() => toggleSection("profile")} description="Ontario Business Registry registration">
+                    <div className="section-grid accordion-inner-grid">
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Ontario registry number</span>
+                        <input value={form.ontario_registration_number} onChange={(event) => setForm((current) => ({ ...current, ontario_registration_number: event.target.value }))} />
+                      </label>
+                      <label className="field" style={{ marginBottom: 0 }}>
+                        <span>Ontario registry status</span>
+                        <input value={form.ontario_registration_status} onChange={(event) => setForm((current) => ({ ...current, ontario_registration_status: event.target.value }))} />
+                      </label>
+                    </div>
+                  </CollapsibleSection>
+                </article> : null}
 
               </form>
 
@@ -853,7 +983,7 @@ export default function CompanyDetailPage() {
             </>
           ) : (
             <div className="company-readonly-stack">
-              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+              {hasCraData ? <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <CollapsibleSection
                   title="Company profile"
                   open={openSections.profile}
@@ -868,9 +998,9 @@ export default function CompanyDetailPage() {
                     <p>Address: {company.address ?? "Not set"}</p>
                   </div>
                 </CollapsibleSection>
-              </article>
+              </article> : null}
 
-              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+              {hasRevqcData ? <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <CollapsibleSection
                   title="CRA data"
                   open={openSections.cra}
@@ -885,7 +1015,31 @@ export default function CompanyDetailPage() {
                     <p>Manage corporation: {company.cra_manage_corporation ?? "Not set"}</p>
                   </div>
                 </CollapsibleSection>
-              </article>
+              </article> : null}
+
+              {company.registrations.length > 0 ? <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection title="Registrations" open={openSections.profile} onToggle={() => toggleSection("profile")} description="Federal, provincial, territorial, and other registry records">
+                  <div className="company-readonly-list">
+                    {company.registrations.map((registration) => (
+                      <div key={registration.id}>
+                        <strong>{registration.authority_name}</strong>
+                        <p>Jurisdiction: {registration.jurisdiction ?? "Not set"}</p>
+                        <p>Registration number: {registration.registration_number ?? "Not set"}</p>
+                        <p>Status: {registration.status ?? "Not set"}</p>
+                      </div>
+                    ))}
+                  </div>
+                </CollapsibleSection>
+              </article> : null}
+
+              {hasOntarioData ? <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection title="Ontario registry data" open={openSections.profile} onToggle={() => toggleSection("profile")} description="Ontario Business Registry registration">
+                  <div className="company-readonly-list">
+                    <p>Registration number: {company.ontario_registration_number ?? "Not set"}</p>
+                    <p>Status: {company.ontario_registration_status ?? "Not set"}</p>
+                  </div>
+                </CollapsibleSection>
+              </article> : null}
 
               <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <CollapsibleSection
