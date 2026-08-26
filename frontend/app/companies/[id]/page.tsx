@@ -203,10 +203,11 @@ export default function CompanyDetailPage() {
   const [canManageReports, setCanManageReports] = useState(false);
   const [openSections, setOpenSections] = useState({
     profile: false,
+    registrations: false,
     cra: false,
     revqc: false,
-    filingRecords: false,
-    obligations: true,
+    credentials: false,
+    filings: false,
     notes: false,
   });
   const [visibleDataSections, setVisibleDataSections] = useState({ cra: false, revqc: false, ontario: false });
@@ -747,7 +748,7 @@ export default function CompanyDetailPage() {
               <form id="company-detail-form" onSubmit={handleSubmit} className="section-grid" style={{ marginTop: 24 }}>
                 <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
                   <CollapsibleSection
-                    title="Company profile"
+                    title="Profile"
                     open={openSections.profile}
                     onToggle={() => toggleSection("profile")}
                     description="Basic company identity and contact info"
@@ -796,20 +797,23 @@ export default function CompanyDetailPage() {
                 </article>
 
                 <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
-                  <CollapsibleSection title="Registrations" open={openSections.profile} onToggle={() => toggleSection("profile")} description="Federal, provincial, territorial, and other registry records">
-                    <div style={{ display: "grid", gap: 12 }}>
-                      {form.registrations.map((registration, index) => (
-                        <div key={index} className="section-grid" style={{ marginTop: 0 }}>
-                          <input placeholder="Authority name" value={registration.authority_name} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, authority_name: event.target.value } : item) }))} />
-                          <input placeholder="Province or jurisdiction" value={registration.jurisdiction} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, jurisdiction: event.target.value } : item) }))} />
-                          <input placeholder="Registration number" value={registration.registration_number} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, registration_number: event.target.value } : item) }))} />
-                          <input placeholder="Status" value={registration.status} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, status: event.target.value } : item) }))} />
-                        </div>
-                      ))}
-                      <button className="button-secondary" type="button" onClick={() => setForm((current) => ({ ...current, registrations: [...current.registrations, { authority_name: "", registry_type: "provincial", jurisdiction: "", registration_number: "", status: "" }] }))}>
-                        Add registration
-                      </button>
+                  <CollapsibleSection title="Registrations" open={openSections.registrations} onToggle={() => toggleSection("registrations")} description="Federal, provincial, territorial, and other registry records">
+                    <div style={{ overflowX: "auto" }}>
+                      <table className="data-table">
+                        <thead><tr><th>Jurisdiction</th><th>Registration type</th><th>Value</th></tr></thead>
+                        <tbody>
+                          {company.registrations.map((registration) => (
+                            <tr key={registration.id}>
+                              <td>{registration.jurisdiction ?? registration.registry_type}</td>
+                              <td>{registration.authority_name}</td>
+                              <td>{registration.registration_number ?? "-"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
+                    {company.registrations.length === 0 ? <p>No registrations yet.</p> : null}
+                    <button className="button-secondary" type="button">Add credentials</button>
                   </CollapsibleSection>
                 </article>
 
@@ -885,29 +889,36 @@ export default function CompanyDetailPage() {
                   </CollapsibleSection>
                 </article> : null}
 
-                {visibleDataSections.ontario ? <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
-                  <CollapsibleSection title="Ontario registry data" open={openSections.profile} onToggle={() => toggleSection("profile")} description="Ontario Business Registry registration">
-                    <div className="section-grid accordion-inner-grid">
-                      <label className="field" style={{ marginBottom: 0 }}>
-                        <span>Ontario registry number</span>
-                        <input value={form.ontario_registration_number} onChange={(event) => setForm((current) => ({ ...current, ontario_registration_number: event.target.value }))} />
-                      </label>
-                      <label className="field" style={{ marginBottom: 0 }}>
-                        <span>Ontario registry status</span>
-                        <input value={form.ontario_registration_status} onChange={(event) => setForm((current) => ({ ...current, ontario_registration_status: event.target.value }))} />
-                      </label>
+                <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
+                  <CollapsibleSection title="Credentials" open={openSections.credentials} onToggle={() => toggleSection("credentials")} description="Stored company credential metadata">
+                    <div style={{ overflowX: "auto" }}>
+                      <table className="data-table">
+                        <thead><tr><th>Agency</th><th>Jurisdiction</th><th>Credential</th><th>Username</th><th>Status</th></tr></thead>
+                        <tbody>
+                          {company.credentials.map((credential) => (
+                            <tr key={credential.id}>
+                              <td>{credential.agency ?? "-"}</td>
+                              <td>{credential.jurisdiction ?? "-"}</td>
+                              <td>{credential.key_name ?? credential.credential_kind}</td>
+                              <td>{credential.username ?? "-"}</td>
+                              <td>{credential.is_active ? "Active" : "Inactive"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
+                    {company.credentials.length === 0 ? <p>No credentials yet.</p> : null}
+                    <button className="button-secondary" type="button">Add credentials</button>
                   </CollapsibleSection>
-                </article> : null}
-
+                </article>
               </form>
 
 
               <article className="accordion-card panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
                 <CollapsibleSection
-                  title="Filing records"
-                  open={openSections.filingRecords}
-                  onToggle={() => toggleSection("filingRecords")}
+                  title="Filings"
+                  open={openSections.filings}
+                  onToggle={() => toggleSection("filings")}
                   description="Read-only filing history for this company"
                 >
                   {company.report_records.length === 0 ? <p>No filing records yet.</p> : null}
@@ -944,7 +955,7 @@ export default function CompanyDetailPage() {
 
               <article className="accordion-card panel card" style={{ gridColumn: "1 / -1", marginTop: 24 }}>
                 <CollapsibleSection
-                  title="Notes and work items"
+                  title="Notes"
                   open={openSections.notes}
                   onToggle={() => toggleSection("notes")}
                   description="Capture follow-ups and internal tasks"
@@ -983,9 +994,9 @@ export default function CompanyDetailPage() {
             </>
           ) : (
             <div className="company-readonly-stack">
-              {hasCraData ? <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <CollapsibleSection
-                  title="Company profile"
+                  title="Profile"
                   open={openSections.profile}
                   onToggle={() => toggleSection("profile")}
                   description="Basic company identity and contact info"
@@ -998,9 +1009,30 @@ export default function CompanyDetailPage() {
                     <p>Address: {company.address ?? "Not set"}</p>
                   </div>
                 </CollapsibleSection>
-              </article> : null}
+              </article>
 
-              {hasRevqcData ? <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection title="Registrations" open={openSections.registrations} onToggle={() => toggleSection("registrations")} description="Federal, provincial, territorial, and other registry records">
+                  <div style={{ overflowX: "auto" }}>
+                    <table className="data-table">
+                      <thead><tr><th>Jurisdiction</th><th>Registration type</th><th>Value</th></tr></thead>
+                      <tbody>
+                    {company.registrations.map((registration) => (
+                      <tr key={registration.id}>
+                        <td>{registration.jurisdiction ?? registration.registry_type}</td>
+                        <td>{registration.authority_name}</td>
+                        <td>{registration.registration_number ?? "-"}</td>
+                      </tr>
+                    ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {company.registrations.length === 0 ? <p>No registrations yet.</p> : null}
+                  <button className="button-secondary" type="button">Add credentials</button>
+                </CollapsibleSection>
+              </article>
+
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <CollapsibleSection
                   title="CRA data"
                   open={openSections.cra}
@@ -1015,31 +1047,7 @@ export default function CompanyDetailPage() {
                     <p>Manage corporation: {company.cra_manage_corporation ?? "Not set"}</p>
                   </div>
                 </CollapsibleSection>
-              </article> : null}
-
-              {company.registrations.length > 0 ? <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
-                <CollapsibleSection title="Registrations" open={openSections.profile} onToggle={() => toggleSection("profile")} description="Federal, provincial, territorial, and other registry records">
-                  <div className="company-readonly-list">
-                    {company.registrations.map((registration) => (
-                      <div key={registration.id}>
-                        <strong>{registration.authority_name}</strong>
-                        <p>Jurisdiction: {registration.jurisdiction ?? "Not set"}</p>
-                        <p>Registration number: {registration.registration_number ?? "Not set"}</p>
-                        <p>Status: {registration.status ?? "Not set"}</p>
-                      </div>
-                    ))}
-                  </div>
-                </CollapsibleSection>
-              </article> : null}
-
-              {hasOntarioData ? <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
-                <CollapsibleSection title="Ontario registry data" open={openSections.profile} onToggle={() => toggleSection("profile")} description="Ontario Business Registry registration">
-                  <div className="company-readonly-list">
-                    <p>Registration number: {company.ontario_registration_number ?? "Not set"}</p>
-                    <p>Status: {company.ontario_registration_status ?? "Not set"}</p>
-                  </div>
-                </CollapsibleSection>
-              </article> : null}
+              </article>
 
               <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <CollapsibleSection
@@ -1061,10 +1069,33 @@ export default function CompanyDetailPage() {
               </article>
 
               <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection title="Credentials" open={openSections.credentials} onToggle={() => toggleSection("credentials")} description="Stored company credential metadata">
+                  <div style={{ overflowX: "auto" }}>
+                    <table className="data-table">
+                      <thead><tr><th>Agency</th><th>Jurisdiction</th><th>Credential</th><th>Username</th><th>Status</th></tr></thead>
+                      <tbody>
+                        {company.credentials.map((credential) => (
+                          <tr key={credential.id}>
+                            <td>{credential.agency ?? "-"}</td>
+                            <td>{credential.jurisdiction ?? "-"}</td>
+                            <td>{credential.key_name ?? credential.credential_kind}</td>
+                            <td>{credential.username ?? "-"}</td>
+                            <td>{credential.is_active ? "Active" : "Inactive"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {company.credentials.length === 0 ? <p>No credentials yet.</p> : null}
+                  <button className="button-secondary" type="button">Add credentials</button>
+                </CollapsibleSection>
+              </article>
+
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <CollapsibleSection
-                  title="Filing records"
-                  open={openSections.filingRecords}
-                  onToggle={() => toggleSection("filingRecords")}
+                  title="Filings"
+                  open={openSections.filings}
+                  onToggle={() => toggleSection("filings")}
                   description="Read-only filing history for this company"
                 >
                   {company.report_records.length === 0 ? <p>No filing records yet.</p> : null}
@@ -1087,7 +1118,7 @@ export default function CompanyDetailPage() {
 
               <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
                 <CollapsibleSection
-                  title="Notes and work items"
+                  title="Notes"
                   open={openSections.notes}
                   onToggle={() => toggleSection("notes")}
                   description="Conversation history and work items"
