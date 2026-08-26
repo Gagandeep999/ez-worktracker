@@ -258,6 +258,30 @@ export default function CompanyDetailPage() {
   const [newNote, setNewNote] = useState<NoteForm>({ body: "" });
   const [credentialRows, setCredentialRows] = useState<CredentialForm[]>([]);
   const [authorizationRows, setAuthorizationRows] = useState<AuthorizationForm[]>([]);
+  const [revealedCredentialKeys, setRevealedCredentialKeys] = useState<string[]>([]);
+  const [copiedCredentialKey, setCopiedCredentialKey] = useState<string | null>(null);
+
+  function getCredentialDisplayValue(credential: CredentialForm) {
+    if (credential.secret_value_encrypted != null) return credential.secret_value_encrypted;
+    if (credential.password_encrypted != null) return credential.password_encrypted;
+    return credential.username ?? "";
+  }
+
+  function setCredentialValue(index: number, value: string) {
+    setCredentialRows((current) => current.map((item, itemIndex) => {
+      if (itemIndex !== index) return item;
+      if (item.secret_value_encrypted != null || (item.password_encrypted == null && item.username == null)) {
+        return { ...item, secret_value_encrypted: value };
+      }
+      if (item.password_encrypted != null) return { ...item, password_encrypted: value };
+      return { ...item, username: value };
+    }));
+  }
+
+  async function copyCredentialValue(key: string, value: string) {
+    await navigator.clipboard.writeText(value);
+    setCopiedCredentialKey(key);
+  }
 
   function getCompanyRegistrationValue(key: "corporation_number" | "status" | "authority_name") {
     const match = company?.registrations?.find((registration) =>
@@ -483,7 +507,7 @@ export default function CompanyDetailPage() {
             })),
           credentials: credentialRows.map((credential) => ({
             id: credential.id,
-            credential_kind: credential.credential_kind.trim(),
+            credential_kind: credential.credential_kind.trim() || credential.key_name?.trim() || "credential",
             agency: credential.agency?.trim() || null,
             jurisdiction: credential.jurisdiction?.trim() || null,
             key_name: credential.key_name?.trim() || null,
@@ -918,16 +942,37 @@ export default function CompanyDetailPage() {
                   <CollapsibleSection title="Credentials" open={openSections.credentials} onToggle={() => toggleSection("credentials")} description="Stored company credential metadata">
                     <div style={{ overflowX: "auto" }}>
                       <table className="data-table">
-                        <thead><tr><th>Agency</th><th>Key name</th><th>Username</th><th>Secret value encrypted</th><th>Password encrypted</th></tr></thead>
+                        <thead><tr><th>Agency</th><th>Key name</th><th>Key value</th></tr></thead>
                         <tbody>
                           {credentialRows.map((credential, index) => (
-                            <tr key={credential.id || index}>
+                            (() => {
+                              const credentialKey = String(credential.id ?? `new-${index}`);
+                              const isRevealed = revealedCredentialKeys.includes(credentialKey);
+                              const value = getCredentialDisplayValue(credential);
+                              return (
+                            <tr key={credentialKey}>
                               <td><input value={credential.agency ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, agency: event.target.value } : item))} /></td>
                               <td><input value={credential.key_name ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, key_name: event.target.value } : item))} /></td>
-                              <td><input value={credential.username ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, username: event.target.value } : item))} /></td>
-                              <td><input value={credential.secret_value_encrypted ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, secret_value_encrypted: event.target.value } : item))} /></td>
-                              <td><input value={credential.password_encrypted ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, password_encrypted: event.target.value } : item))} /></td>
+                              <td>
+                                <div className="credential-value-cell">
+                                  <input type={isRevealed ? "text" : "password"} value={value} onChange={(event) => setCredentialValue(index, event.target.value)} />
+                                  <button
+                                    className="icon-button"
+                                    type="button"
+                                    title={isRevealed ? "Hide key value" : "Reveal key value"}
+                                    aria-label={isRevealed ? "Hide key value" : "Reveal key value"}
+                                    onClick={() => setRevealedCredentialKeys((current) => isRevealed ? current.filter((item) => item !== credentialKey) : [...current, credentialKey])}
+                                  >
+                                    {isRevealed ? "Hide" : "Show"}
+                                  </button>
+                                  <button className="button-secondary credential-copy-button" type="button" onClick={() => void copyCredentialValue(credentialKey, value)} disabled={!isRevealed || !value}>
+                                    {copiedCredentialKey === credentialKey ? "Copied" : "Copy"}
+                                  </button>
+                                </div>
+                              </td>
                             </tr>
+                              );
+                            })()
                           ))}
                         </tbody>
                       </table>
@@ -1119,17 +1164,36 @@ export default function CompanyDetailPage() {
                 <CollapsibleSection title="Credentials" open={openSections.credentials} onToggle={() => toggleSection("credentials")} description="Stored company credential metadata">
                   <div style={{ overflowX: "auto" }}>
                     <table className="data-table">
-                      <thead><tr><th>Agency</th><th>Key name</th><th>Username</th><th>Secret value encrypted</th><th>Password encrypted</th></tr></thead>
+                      <thead><tr><th>Agency</th><th>Key name</th><th>Key value</th></tr></thead>
                       <tbody>
-                        {company.credentials.map((credential) => (
+                        {company.credentials.map((credential) => {
+                          const credentialKey = String(credential.id);
+                          const isRevealed = revealedCredentialKeys.includes(credentialKey);
+                          const value = getCredentialDisplayValue(credential);
+                          return (
                           <tr key={credential.id}>
                             <td>{credential.agency ?? "-"}</td>
                             <td>{credential.key_name ?? "-"}</td>
-                            <td>{credential.username ?? "-"}</td>
-                            <td>{credential.secret_value_encrypted ?? "-"}</td>
-                            <td>{credential.password_encrypted ?? "-"}</td>
+                            <td>
+                              <div className="credential-value-cell">
+                                <input className="credential-readonly-value" readOnly type={isRevealed ? "text" : "password"} value={value} aria-label={`${credential.key_name ?? "Credential"} value`} />
+                                <button
+                                  className="icon-button"
+                                  type="button"
+                                  title={isRevealed ? "Hide key value" : "Reveal key value"}
+                                  aria-label={isRevealed ? "Hide key value" : "Reveal key value"}
+                                  onClick={() => setRevealedCredentialKeys((current) => isRevealed ? current.filter((item) => item !== credentialKey) : [...current, credentialKey])}
+                                >
+                                  {isRevealed ? "Hide" : "Show"}
+                                </button>
+                                <button className="button-secondary credential-copy-button" type="button" onClick={() => void copyCredentialValue(credentialKey, value)} disabled={!isRevealed || !value}>
+                                  {copiedCredentialKey === credentialKey ? "Copied" : "Copy"}
+                                </button>
+                              </div>
+                            </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

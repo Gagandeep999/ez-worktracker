@@ -130,6 +130,41 @@ input[type="checkbox"] {
   color: var(--muted);
 }
 
+.credential-value-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 360px;
+}
+
+.credential-value-cell input {
+  min-width: 0;
+  flex: 1;
+}
+
+.icon-button,
+.credential-copy-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.icon-button {
+  border: 1px solid var(--button-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--button-glow);
+}
+
+.credential-readonly-value {
+  cursor: default;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
