@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, get_database
-from app.models import Client, ClientAccess, Company, CompanyCredential, CompanyRegistration, Note, ReportRequirement, TaxAccount, User
-from app.schemas import CompanyCreate, CompanyCredentialInput, CompanyOut, CompanyRegistrationInput, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
+from app.models import Client, ClientAccess, Company, CompanyAuthorization, CompanyCredential, CompanyRegistration, Note, ReportRequirement, TaxAccount, User
+from app.schemas import CompanyAuthorizationInput, CompanyCreate, CompanyCredentialInput, CompanyOut, CompanyRegistrationInput, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
 
 router = APIRouter(prefix="/companies", tags=["companies"])
 
@@ -105,6 +105,27 @@ def _apply_credentials(company: Company, credentials: list[CompanyCredentialInpu
         existing.is_active = credential_input.is_active
 
 
+def _apply_authorizations(company: Company, authorizations: list[CompanyAuthorizationInput]) -> None:
+    for authorization_input in authorizations:
+        authority_name = authorization_input.authority_name.strip()
+        if not authority_name:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Authorization authority is required")
+        existing = next((item for item in company.authorizations if item.id == authorization_input.id), None) if authorization_input.id else None
+        if existing is None:
+            existing = next(
+                (item for item in company.authorizations if item.authority_name == authority_name and item.registry_type == authorization_input.registry_type),
+                None,
+            )
+        if existing is None:
+            existing = CompanyAuthorization(authority_name=authority_name, registry_type=authorization_input.registry_type)
+            company.authorizations.append(existing)
+        existing.authority_name = authority_name
+        existing.registry_type = authorization_input.registry_type
+        existing.is_authorized = authorization_input.is_authorized
+        existing.status = authorization_input.status
+        existing.notes = authorization_input.notes
+
+
 def _allowed_client_ids(db: Session, user: User) -> list[int]:
     if user.role == "admin":
         return [row[0] for row in db.query(ClientAccess.client_id).distinct().all()]
@@ -145,6 +166,7 @@ def list_companies(db: Session = Depends(get_database), current_user: User = Dep
             joinedload(Company.registrations),
             joinedload(Company.tax_accounts),
             joinedload(Company.credentials),
+            joinedload(Company.authorizations),
         )
         .order_by(Company.legal_name.asc())
         .all()
@@ -191,6 +213,7 @@ def create_company(
     _apply_ontario_registration(company, payload)
     _apply_registrations(company, payload.registrations)
     _apply_credentials(company, payload.credentials)
+    _apply_authorizations(company, payload.authorizations)
     db.add(company)
     db.commit()
     db.refresh(company)
@@ -205,6 +228,7 @@ def create_company(
             joinedload(Company.registrations),
             joinedload(Company.tax_accounts),
             joinedload(Company.credentials),
+            joinedload(Company.authorizations),
         )
         .filter(Company.id == company.id)
         .one()
@@ -259,18 +283,20 @@ def update_company(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
 
     for field, value in payload.model_dump(exclude_unset=True).items():
-        if field in {"ontario_registration_number", "ontario_registration_status", "registrations", "credentials"}:
+        if field in {"ontario_registration_number", "ontario_registration_status", "registrations", "authorizations", "credentials"}:
             continue
         if field in {"cra_business_number", "cra_corporation_key", "cra_authorization", "cra_manage_corporation", "revqc_neq_number", "revqc_identification_number", "revqc_clicsequr_express_code", "revqc_clicsequr_business_user_code", "revqc_clicsequr_business_password", "revqc_clicsequr_authenticator_code", "revqc_authorization"}:
             setattr(company, field, value)
             continue
         setattr(company, field, value)
 
-        _apply_ontario_registration(company, payload)
-        if payload.registrations is not None:
-            _apply_registrations(company, payload.registrations)
-        if payload.credentials is not None:
-            _apply_credentials(company, payload.credentials)
+    _apply_ontario_registration(company, payload)
+    if payload.registrations is not None:
+        _apply_registrations(company, payload.registrations)
+    if payload.authorizations is not None:
+        _apply_authorizations(company, payload.authorizations)
+    if payload.credentials is not None:
+        _apply_credentials(company, payload.credentials)
     db.commit()
     db.refresh(company)
 
@@ -284,6 +310,7 @@ def update_company(
             joinedload(Company.registrations),
             joinedload(Company.tax_accounts),
             joinedload(Company.credentials),
+            joinedload(Company.authorizations),
         )
         .filter(Company.id == company_id)
         .one()

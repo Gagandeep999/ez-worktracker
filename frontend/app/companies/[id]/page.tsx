@@ -22,6 +22,17 @@ type CompanyRegistration = {
   status: string | null;
 };
 
+type CompanyAuthorization = {
+  id: number;
+  authority_name: string;
+  registry_type: string;
+  is_authorized: boolean;
+  status: string | null;
+  notes: string | null;
+};
+
+type AuthorizationForm = Omit<CompanyAuthorization, "id"> & { id?: number };
+
 type RegistrationForm = {
   authority_name: string;
   registry_type: string;
@@ -81,6 +92,7 @@ type Company = {
   report_records: ReportRecord[];
   notes: CompanyNote[];
   registrations: CompanyRegistration[];
+  authorizations: CompanyAuthorization[];
   tax_accounts: TaxAccount[];
   credentials: CompanyCredential[];
 };
@@ -211,6 +223,7 @@ export default function CompanyDetailPage() {
     credentials: false,
     filings: false,
     notes: false,
+    authorizations: false,
   });
   const [visibleDataSections, setVisibleDataSections] = useState({ cra: false, revqc: false, ontario: false });
   const [form, setForm] = useState<CompanyForm>({
@@ -244,6 +257,7 @@ export default function CompanyDetailPage() {
   });
   const [newNote, setNewNote] = useState<NoteForm>({ body: "" });
   const [credentialRows, setCredentialRows] = useState<CredentialForm[]>([]);
+  const [authorizationRows, setAuthorizationRows] = useState<AuthorizationForm[]>([]);
 
   function getCompanyRegistrationValue(key: "corporation_number" | "status" | "authority_name") {
     const match = company?.registrations?.find((registration) =>
@@ -359,6 +373,7 @@ export default function CompanyDetailPage() {
         const catalogData: ReportCatalogItem[] = await catalogResponse.json();
         setCompany(companyData);
         setCredentialRows(companyData.credentials);
+        setAuthorizationRows(companyData.authorizations);
         setVisibleDataSections({
           cra: [
             companyData.corporation_number,
@@ -477,6 +492,14 @@ export default function CompanyDetailPage() {
             password_encrypted: credential.password_encrypted || null,
             is_active: credential.is_active,
           })).filter((credential) => credential.credential_kind),
+          authorizations: authorizationRows.map((authorization) => ({
+            id: authorization.id,
+            authority_name: authorization.authority_name.trim(),
+            registry_type: authorization.registry_type.trim() || "registry",
+            is_authorized: authorization.is_authorized,
+            status: authorization.status?.trim() || null,
+            notes: authorization.notes?.trim() || null,
+          })).filter((authorization) => authorization.authority_name),
           cra_business_number: form.cra_business_number.trim() || null,
           cra_corporation_key: form.cra_corporation_key.trim() || null,
           cra_authorization: form.cra_authorization.trim() || null,
@@ -499,6 +522,7 @@ export default function CompanyDetailPage() {
       const updatedCompany: Company = await response.json();
       setCompany(updatedCompany);
       setCredentialRows(updatedCompany.credentials);
+      setAuthorizationRows(updatedCompany.authorizations);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Unable to save company");
     } finally {
@@ -744,21 +768,6 @@ export default function CompanyDetailPage() {
                 <button className="button-secondary" type="button" onClick={() => void handleDeleteCompany()} disabled={deleting}>
                   {deleting ? "Deleting..." : "Delete company"}
                 </button>
-                {!visibleDataSections.cra ? (
-                  <button className="button-secondary" type="button" onClick={() => setVisibleDataSections((current) => ({ ...current, cra: true }))}>
-                    Add CRA data
-                  </button>
-                ) : null}
-                {!visibleDataSections.revqc ? (
-                  <button className="button-secondary" type="button" onClick={() => setVisibleDataSections((current) => ({ ...current, revqc: true }))}>
-                    Add Revenu Québec data
-                  </button>
-                ) : null}
-                {!visibleDataSections.ontario ? (
-                  <button className="button-secondary" type="button" onClick={() => setVisibleDataSections((current) => ({ ...current, ontario: true }))}>
-                    Add Ontario registry data
-                  </button>
-                ) : null}
               </div>
 
               <form id="company-detail-form" onSubmit={handleSubmit} className="section-grid" style={{ marginTop: 24 }}>
@@ -927,6 +936,29 @@ export default function CompanyDetailPage() {
                     <button className="button-secondary" type="button" onClick={() => setCredentialRows((current) => [...current, { credential_kind: "", agency: "", jurisdiction: "", key_name: "", username: "", secret_value_encrypted: "", password_encrypted: "", is_active: true }])}>Add credentials</button>
                   </CollapsibleSection>
                 </article>
+
+                <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
+                  <CollapsibleSection title="Authorizations" open={openSections.authorizations} onToggle={() => toggleSection("authorizations")} description="Track authorization status at each registry">
+                    <div style={{ overflowX: "auto" }}>
+                      <table className="data-table">
+                        <thead><tr><th>Authority</th><th>Registry</th><th>Authorized</th><th>Status</th><th>Notes</th></tr></thead>
+                        <tbody>
+                          {authorizationRows.map((authorization, index) => (
+                            <tr key={authorization.id || index}>
+                              <td><input value={authorization.authority_name} onChange={(event) => setAuthorizationRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, authority_name: event.target.value } : item))} /></td>
+                              <td><input value={authorization.registry_type} onChange={(event) => setAuthorizationRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, registry_type: event.target.value } : item))} /></td>
+                              <td><input type="checkbox" checked={authorization.is_authorized} onChange={(event) => setAuthorizationRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, is_authorized: event.target.checked } : item))} /></td>
+                              <td><input value={authorization.status ?? ""} onChange={(event) => setAuthorizationRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, status: event.target.value } : item))} /></td>
+                              <td><input value={authorization.notes ?? ""} onChange={(event) => setAuthorizationRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, notes: event.target.value } : item))} /></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {authorizationRows.length === 0 ? <p>No authorizations yet.</p> : null}
+                    <button className="button-secondary" type="button" onClick={() => setAuthorizationRows((current) => [...current, { authority_name: "", registry_type: "registry", is_authorized: false, status: "", notes: "" }])}>Add authorization</button>
+                  </CollapsibleSection>
+                </article>
               </form>
 
 
@@ -1087,13 +1119,11 @@ export default function CompanyDetailPage() {
                 <CollapsibleSection title="Credentials" open={openSections.credentials} onToggle={() => toggleSection("credentials")} description="Stored company credential metadata">
                   <div style={{ overflowX: "auto" }}>
                     <table className="data-table">
-                      <thead><tr><th>Credential kind</th><th>Agency</th><th>Jurisdiction</th><th>Key name</th><th>Username</th><th>Secret value encrypted</th><th>Password encrypted</th></tr></thead>
+                      <thead><tr><th>Agency</th><th>Key name</th><th>Username</th><th>Secret value encrypted</th><th>Password encrypted</th></tr></thead>
                       <tbody>
                         {company.credentials.map((credential) => (
                           <tr key={credential.id}>
-                            <td>{credential.credential_kind}</td>
                             <td>{credential.agency ?? "-"}</td>
-                            <td>{credential.jurisdiction ?? "-"}</td>
                             <td>{credential.key_name ?? "-"}</td>
                             <td>{credential.username ?? "-"}</td>
                             <td>{credential.secret_value_encrypted ?? "-"}</td>
@@ -1104,6 +1134,33 @@ export default function CompanyDetailPage() {
                     </table>
                   </div>
                   {company.credentials.length === 0 ? <p>No credentials yet.</p> : null}
+                </CollapsibleSection>
+              </article>
+
+              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
+                <CollapsibleSection
+                  title="Authorizations"
+                  open={openSections.authorizations}
+                  onToggle={() => toggleSection("authorizations")}
+                  description="Authorization status at each registry"
+                >
+                  <div style={{ overflowX: "auto" }}>
+                    <table className="data-table">
+                      <thead><tr><th>Authority</th><th>Registry</th><th>Authorized</th><th>Status</th><th>Notes</th></tr></thead>
+                      <tbody>
+                        {company.authorizations.map((authorization) => (
+                          <tr key={authorization.id}>
+                            <td>{authorization.authority_name}</td>
+                            <td>{authorization.registry_type}</td>
+                            <td>{authorization.is_authorized ? "Yes" : "No"}</td>
+                            <td>{authorization.status ?? "-"}</td>
+                            <td>{authorization.notes ?? "-"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {company.authorizations.length === 0 ? <p>No authorizations yet.</p> : null}
                 </CollapsibleSection>
               </article>
 

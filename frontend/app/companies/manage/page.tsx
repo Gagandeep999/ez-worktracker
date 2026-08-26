@@ -50,6 +50,13 @@ type CompanyForm = {
     registration_number: string;
     status: string;
   }>;
+  authorizations: Array<{
+    authority_name: string;
+    registry_type: string;
+    is_authorized: boolean;
+    status: string;
+    notes: string;
+  }>;
 };
 
 export default function ManageCompaniesPage() {
@@ -82,6 +89,7 @@ export default function ManageCompaniesPage() {
     revqc_clicsequr_authenticator_code: "",
     revqc_authorization: "",
     registrations: [],
+    authorizations: [],
   });
 
   useEffect(() => {
@@ -153,6 +161,15 @@ export default function ManageCompaniesPage() {
               registration_number: registration.registration_number.trim() || null,
               status: registration.status.trim() || null,
             })),
+          authorizations: form.authorizations
+            .filter((authorization) => authorization.authority_name.trim())
+            .map((authorization) => ({
+              authority_name: authorization.authority_name.trim(),
+              registry_type: authorization.registry_type.trim() || "registry",
+              is_authorized: authorization.is_authorized,
+              status: authorization.status.trim() || null,
+              notes: authorization.notes.trim() || null,
+            })),
           status: form.status,
           industry: form.industry.trim() || null,
           contact_email: form.contact_email.trim() || null,
@@ -186,6 +203,7 @@ export default function ManageCompaniesPage() {
         ontario_registration_number: "",
         ontario_registration_status: "",
         registrations: [],
+        authorizations: [],
         status: "Currently Active",
         industry: "",
         contact_email: "",
@@ -272,18 +290,6 @@ export default function ManageCompaniesPage() {
                         <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
                       </label>
                       <label className="field" style={{ marginBottom: 0 }}>
-                        <span>Corporation number</span>
-                        <input value={form.corporation_number} onChange={(event) => setForm((current) => ({ ...current, corporation_number: event.target.value }))} />
-                      </label>
-                      <label className="field" style={{ marginBottom: 0 }}>
-                        <span>Ontario registry number</span>
-                        <input value={form.ontario_registration_number} onChange={(event) => setForm((current) => ({ ...current, ontario_registration_number: event.target.value }))} />
-                      </label>
-                      <label className="field" style={{ marginBottom: 0 }}>
-                        <span>Ontario registry status</span>
-                        <input value={form.ontario_registration_status} onChange={(event) => setForm((current) => ({ ...current, ontario_registration_status: event.target.value }))} />
-                      </label>
-                      <label className="field" style={{ marginBottom: 0 }}>
                         <span>Status</span>
                         <input value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} />
                       </label>
@@ -303,27 +309,6 @@ export default function ManageCompaniesPage() {
                         <span>Address</span>
                         <input value={form.address} onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))} />
                       </label>
-                      <label className="field" style={{ marginBottom: 0 }}>
-                        <span>CRA business number</span>
-                        <input value={form.cra_business_number} onChange={(event) => setForm((current) => ({ ...current, cra_business_number: event.target.value }))} />
-                      </label>
-                      <label className="field" style={{ marginBottom: 0 }}>
-                        <span>RevQc NEQ number</span>
-                        <input value={form.revqc_neq_number} onChange={(event) => setForm((current) => ({ ...current, revqc_neq_number: event.target.value }))} />
-                      </label>
-                      <div style={{ gridColumn: "1 / -1", display: "grid", gap: 12 }}>
-                        <strong>Other provincial registrations</strong>
-                        {form.registrations.map((registration, index) => (
-                          <div key={index} className="section-grid" style={{ marginTop: 0 }}>
-                            <input placeholder="Authority name" value={registration.authority_name} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, authority_name: event.target.value } : item) }))} />
-                            <input placeholder="Registration number" value={registration.registration_number} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, registration_number: event.target.value } : item) }))} />
-                            <input placeholder="Status" value={registration.status} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, status: event.target.value } : item) }))} />
-                          </div>
-                        ))}
-                        <button className="button-secondary" type="button" onClick={() => setForm((current) => ({ ...current, registrations: [...current.registrations, { authority_name: "", registry_type: "provincial", jurisdiction: "", registration_number: "", status: "" }] }))}>
-                          Add registration
-                        </button>
-                      </div>
                     </div>
                     <div className="actions manage-entity-modal-actions">
                       <button className="button-secondary" type="button" onClick={() => setCreateOpen(false)}>

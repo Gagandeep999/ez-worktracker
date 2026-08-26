@@ -286,6 +286,7 @@ class Company(Base):
     report_records = relationship("ReportRecord", back_populates="company", cascade="all, delete-orphan")
     notes = relationship("Note", back_populates="company", cascade="all, delete-orphan")
     registrations = relationship("CompanyRegistration", back_populates="company", cascade="all, delete-orphan")
+    authorizations = relationship("CompanyAuthorization", back_populates="company", cascade="all, delete-orphan")
     tax_accounts = relationship("TaxAccount", back_populates="company", cascade="all, delete-orphan")
     credentials = relationship("CompanyCredential", back_populates="company", cascade="all, delete-orphan")
 
@@ -308,6 +309,22 @@ class CompanyRegistration(Base):
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=utc_now, onupdate=utc_now)
 
     company = relationship("Company", back_populates="registrations")
+
+
+class CompanyAuthorization(Base):
+    __tablename__ = "company_authorizations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), nullable=False, index=True)
+    authority_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    registry_type: Mapped[str] = mapped_column(String(64), nullable=False, default="registry")
+    is_authorized: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    status: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=utc_now, onupdate=utc_now)
+
+    company = relationship("Company", back_populates="authorizations")
 
 
 class TaxAccount(Base):

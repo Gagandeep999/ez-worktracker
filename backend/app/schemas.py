@@ -126,6 +126,27 @@ class CompanyRegistrationInput(BaseModel):
     status: str | None = None
 
 
+class CompanyAuthorizationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    company_id: int
+    authority_name: str
+    registry_type: str
+    is_authorized: bool = False
+    status: str | None = None
+    notes: str | None = None
+
+
+class CompanyAuthorizationInput(BaseModel):
+    id: int | None = None
+    authority_name: str
+    registry_type: str = "registry"
+    is_authorized: bool = False
+    status: str | None = None
+    notes: str | None = None
+
+
 class CompanyOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -156,6 +177,7 @@ class CompanyOut(BaseModel):
     report_records: list["ReportRecordOut"] = Field(default_factory=list)
     notes: list["NoteOut"] = Field(default_factory=list)
     registrations: list[CompanyRegistrationOut] = Field(default_factory=list)
+    authorizations: list[CompanyAuthorizationOut] = Field(default_factory=list)
     tax_accounts: list[TaxAccountOut] = Field(default_factory=list)
     credentials: list[CompanyCredentialOut] = Field(default_factory=list)
 
@@ -285,6 +307,7 @@ class CompanyCreate(BaseModel):
     ontario_registration_number: str | None = None
     ontario_registration_status: str | None = None
     registrations: list[CompanyRegistrationInput] = Field(default_factory=list)
+    authorizations: list[CompanyAuthorizationInput] = Field(default_factory=list)
     credentials: list[CompanyCredentialInput] = Field(default_factory=list)
 
 
@@ -311,6 +334,7 @@ class CompanyUpdate(BaseModel):
     ontario_registration_number: str | None = None
     ontario_registration_status: str | None = None
     registrations: list[CompanyRegistrationInput] | None = None
+    authorizations: list[CompanyAuthorizationInput] | None = None
     credentials: list[CompanyCredentialInput] | None = None
 
 
