@@ -36,6 +36,7 @@ export default function ManageReportsPage() {
   const [updatingIds, setUpdatingIds] = useState<number[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("all");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
+  const [completedOpen, setCompletedOpen] = useState(false);
   const [form, setForm] = useState({
     company_id: "",
     report_name: "",
@@ -295,6 +296,9 @@ export default function ManageReportsPage() {
       return leftValue.localeCompare(rightValue) || left.report_name.localeCompare(right.report_name);
     });
 
+  const upcomingRecords = filteredRecords.filter((record) => record.status !== "Completed");
+  const completedRecords = filteredRecords.filter((record) => record.status === "Completed");
+
   const getStatusClassName = (status: string) => {
     switch (status) {
       case "Completed":
@@ -309,6 +313,63 @@ export default function ManageReportsPage() {
         return "status-pill status-not-started";
     }
   };
+
+  function renderRecordsTable(tableRecords: ReportRecord[]) {
+    return (
+      <div className="table-only" style={{ overflowX: "auto", marginTop: 0 }}>
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Report</th>
+              <th>Period</th>
+              <th>Due date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tableRecords.map((record) => (
+              <tr key={record.id}>
+                <td>
+                  <Link className="table-company-link" href={`/companies/${record.company_id}`}>
+                    {record.company_name ?? record.company_id}
+                  </Link>
+                </td>
+                <td>{record.report_name}</td>
+                <td>{record.period}</td>
+                <td>{record.due_date ?? "—"}</td>
+                <td>
+                  <select
+                    value={record.status}
+                    onChange={(event) => handleStatusUpdate(record, event.target.value)}
+                    disabled={updatingIds.includes(record.id)}
+                    className={getStatusClassName(record.status)}
+                  >
+                    <option value="Not started">Not started</option>
+                    <option value="In progress">In progress</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Overdue">Overdue</option>
+                    <option value="Deferred">Deferred</option>
+                  </select>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="button-secondary table-action-button"
+                    onClick={() => openEditModal(record)}
+                    disabled={updatingIds.includes(record.id)}
+                  >
+                    Edit
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
 
   return (
     <main className="page-shell">
@@ -421,7 +482,7 @@ export default function ManageReportsPage() {
         {canManageReports ? (
           <>
             <section className="panel" style={{ marginTop: 24, padding: 24 }}>
-              <div className="eyebrow">Filing records</div>
+              <div className="eyebrow">Upcoming filings</div>
               {loading ? <p className="lede">Loading report records...</p> : null}
               {!loading && records.length === 0 ? <p className="lede">No filing records yet.</p> : null}
               {records.length > 0 ? (
@@ -451,64 +512,25 @@ export default function ManageReportsPage() {
                     </label>
                   </div>
 
-                  <div className="table-only" style={{ overflowX: "auto", marginTop: 0 }}>
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Company</th>
-                          <th>Report</th>
-                          <th>Period</th>
-                          <th>Due date</th>
-                          <th>Status</th>
-                          <th>Completed</th>
-                          <th>Filing notes</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredRecords.map((record) => (
-                          <tr key={record.id}>
-                            <td>
-                              <Link className="table-company-link" href={`/companies/${record.company_id}`}>
-                                {record.company_name ?? record.company_id}
-                              </Link>
-                            </td>
-                            <td>{record.report_name}</td>
-                            <td>{record.period}</td>
-                            <td>{record.due_date ?? "—"}</td>
-                            <td>
-                              <select
-                                value={record.status}
-                                onChange={(event) => handleStatusUpdate(record, event.target.value)}
-                                disabled={updatingIds.includes(record.id)}
-                                className={getStatusClassName(record.status)}
-                              >
-                                <option value="Not started">Not started</option>
-                                <option value="In progress">In progress</option>
-                                <option value="Completed">Completed</option>
-                                <option value="Overdue">Overdue</option>
-                                <option value="Deferred">Deferred</option>
-                              </select>
-                            </td>
-                            <td>{record.completed_at ? new Date(record.completed_at).toLocaleDateString() : "—"}</td>
-                            <td>{record.notes ?? "—"}</td>
-                            <td>
-                              <button
-                                type="button"
-                                className="button-secondary table-action-button"
-                                onClick={() => openEditModal(record)}
-                                disabled={updatingIds.includes(record.id)}
-                              >
-                                Edit
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  {upcomingRecords.length > 0 ? renderRecordsTable(upcomingRecords) : <p className="lede">No upcoming filings match the current filters.</p>}
                 </>
               ) : null}
+            </section>
+            <section className="panel" style={{ marginTop: 24, padding: 24 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+                <div>
+                  <div className="eyebrow">Completed filings</div>
+                  <p className="hint" style={{ margin: "6px 0 0" }}>
+                    {completedRecords.length === 0 ? "No completed filings match the current filters." : `${completedRecords.length} completed filing${completedRecords.length === 1 ? "" : "s"}`}
+                  </p>
+                </div>
+                {completedRecords.length > 0 ? (
+                  <button className="button-secondary" type="button" onClick={() => setCompletedOpen((open) => !open)} aria-expanded={completedOpen}>
+                    {completedOpen ? "Hide completed filings" : "Show completed filings"}
+                  </button>
+                ) : null}
+              </div>
+              {completedOpen && completedRecords.length > 0 ? <div style={{ marginTop: 20 }}>{renderRecordsTable(completedRecords)}</div> : null}
             </section>
           </>
         ) : null}
