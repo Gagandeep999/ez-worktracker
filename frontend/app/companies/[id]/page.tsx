@@ -52,6 +52,8 @@ type CompanyCredential = {
   is_active: boolean;
 };
 
+type CredentialForm = Omit<CompanyCredential, "id"> & { id?: number };
+
 type Company = {
   id: number;
   name: string;
@@ -241,6 +243,7 @@ export default function CompanyDetailPage() {
     notes: "",
   });
   const [newNote, setNewNote] = useState<NoteForm>({ body: "" });
+  const [credentialRows, setCredentialRows] = useState<CredentialForm[]>([]);
 
   function getCompanyRegistrationValue(key: "corporation_number" | "status" | "authority_name") {
     const match = company?.registrations?.find((registration) =>
@@ -355,6 +358,7 @@ export default function CompanyDetailPage() {
         const companyData: Company = await companyResponse.json();
         const catalogData: ReportCatalogItem[] = await catalogResponse.json();
         setCompany(companyData);
+        setCredentialRows(companyData.credentials);
         setVisibleDataSections({
           cra: [
             companyData.corporation_number,
@@ -462,6 +466,17 @@ export default function CompanyDetailPage() {
               registration_number: registration.registration_number.trim() || null,
               status: registration.status.trim() || null,
             })),
+          credentials: credentialRows.map((credential) => ({
+            id: credential.id,
+            credential_kind: credential.credential_kind.trim(),
+            agency: credential.agency?.trim() || null,
+            jurisdiction: credential.jurisdiction?.trim() || null,
+            key_name: credential.key_name?.trim() || null,
+            username: credential.username || null,
+            secret_value_encrypted: credential.secret_value_encrypted || null,
+            password_encrypted: credential.password_encrypted || null,
+            is_active: credential.is_active,
+          })).filter((credential) => credential.credential_kind),
           cra_business_number: form.cra_business_number.trim() || null,
           cra_corporation_key: form.cra_corporation_key.trim() || null,
           cra_authorization: form.cra_authorization.trim() || null,
@@ -483,6 +498,7 @@ export default function CompanyDetailPage() {
 
       const updatedCompany: Company = await response.json();
       setCompany(updatedCompany);
+      setCredentialRows(updatedCompany.credentials);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Unable to save company");
     } finally {
@@ -800,20 +816,21 @@ export default function CompanyDetailPage() {
                   <CollapsibleSection title="Registrations" open={openSections.registrations} onToggle={() => toggleSection("registrations")} description="Federal, provincial, territorial, and other registry records">
                     <div style={{ overflowX: "auto" }}>
                       <table className="data-table">
-                        <thead><tr><th>Jurisdiction</th><th>Registration type</th><th>Value</th></tr></thead>
+                        <thead><tr><th>Authority name</th><th>Registry type</th><th>Jurisdiction</th><th>Registration number</th></tr></thead>
                         <tbody>
-                          {company.registrations.map((registration) => (
-                            <tr key={registration.id}>
-                              <td>{registration.jurisdiction ?? registration.registry_type}</td>
-                              <td>{registration.authority_name}</td>
-                              <td>{registration.registration_number ?? "-"}</td>
+                          {form.registrations.map((registration, index) => (
+                            <tr key={index}>
+                              <td><input value={registration.authority_name} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, authority_name: event.target.value } : item) }))} /></td>
+                              <td><input value={registration.registry_type} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, registry_type: event.target.value } : item) }))} /></td>
+                              <td><input value={registration.jurisdiction} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, jurisdiction: event.target.value } : item) }))} /></td>
+                              <td><input value={registration.registration_number} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, registration_number: event.target.value } : item) }))} /></td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
-                    {company.registrations.length === 0 ? <p>No registrations yet.</p> : null}
-                    <button className="button-secondary" type="button">Add credentials</button>
+                    {form.registrations.length === 0 ? <p>No registrations yet.</p> : null}
+                    <button className="button-secondary" type="button" onClick={() => setForm((current) => ({ ...current, registrations: [...current.registrations, { authority_name: "", registry_type: "registry", jurisdiction: "", registration_number: "", status: "" }] }))}>Add registrations</button>
                   </CollapsibleSection>
                 </article>
 
@@ -893,22 +910,24 @@ export default function CompanyDetailPage() {
                   <CollapsibleSection title="Credentials" open={openSections.credentials} onToggle={() => toggleSection("credentials")} description="Stored company credential metadata">
                     <div style={{ overflowX: "auto" }}>
                       <table className="data-table">
-                        <thead><tr><th>Agency</th><th>Jurisdiction</th><th>Credential</th><th>Username</th><th>Status</th></tr></thead>
+                        <thead><tr><th>Credential kind</th><th>Agency</th><th>Jurisdiction</th><th>Key name</th><th>Username</th><th>Secret value encrypted</th><th>Password encrypted</th></tr></thead>
                         <tbody>
-                          {company.credentials.map((credential) => (
-                            <tr key={credential.id}>
-                              <td>{credential.agency ?? "-"}</td>
-                              <td>{credential.jurisdiction ?? "-"}</td>
-                              <td>{credential.key_name ?? credential.credential_kind}</td>
-                              <td>{credential.username ?? "-"}</td>
-                              <td>{credential.is_active ? "Active" : "Inactive"}</td>
+                          {credentialRows.map((credential, index) => (
+                            <tr key={credential.id || index}>
+                              <td><input value={credential.credential_kind} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, credential_kind: event.target.value } : item))} /></td>
+                              <td><input value={credential.agency ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, agency: event.target.value } : item))} /></td>
+                              <td><input value={credential.jurisdiction ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, jurisdiction: event.target.value } : item))} /></td>
+                              <td><input value={credential.key_name ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, key_name: event.target.value } : item))} /></td>
+                              <td><input value={credential.username ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, username: event.target.value } : item))} /></td>
+                              <td><input value={credential.secret_value_encrypted ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, secret_value_encrypted: event.target.value } : item))} /></td>
+                              <td><input value={credential.password_encrypted ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, password_encrypted: event.target.value } : item))} /></td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
                     {company.credentials.length === 0 ? <p>No credentials yet.</p> : null}
-                    <button className="button-secondary" type="button">Add credentials</button>
+                    <button className="button-secondary" type="button" onClick={() => setCredentialRows((current) => [...current, { credential_kind: "", agency: "", jurisdiction: "", key_name: "", username: "", secret_value_encrypted: "", password_encrypted: "", is_active: true }])}>Add credentials</button>
                   </CollapsibleSection>
                 </article>
               </form>
@@ -1015,12 +1034,13 @@ export default function CompanyDetailPage() {
                 <CollapsibleSection title="Registrations" open={openSections.registrations} onToggle={() => toggleSection("registrations")} description="Federal, provincial, territorial, and other registry records">
                   <div style={{ overflowX: "auto" }}>
                     <table className="data-table">
-                      <thead><tr><th>Jurisdiction</th><th>Registration type</th><th>Value</th></tr></thead>
+                      <thead><tr><th>Authority name</th><th>Registry type</th><th>Jurisdiction</th><th>Registration number</th></tr></thead>
                       <tbody>
                     {company.registrations.map((registration) => (
                       <tr key={registration.id}>
-                        <td>{registration.jurisdiction ?? registration.registry_type}</td>
                         <td>{registration.authority_name}</td>
+                        <td>{registration.registry_type}</td>
+                        <td>{registration.jurisdiction ?? "-"}</td>
                         <td>{registration.registration_number ?? "-"}</td>
                       </tr>
                     ))}
@@ -1028,7 +1048,6 @@ export default function CompanyDetailPage() {
                     </table>
                   </div>
                   {company.registrations.length === 0 ? <p>No registrations yet.</p> : null}
-                  <button className="button-secondary" type="button">Add credentials</button>
                 </CollapsibleSection>
               </article>
 
@@ -1072,22 +1091,23 @@ export default function CompanyDetailPage() {
                 <CollapsibleSection title="Credentials" open={openSections.credentials} onToggle={() => toggleSection("credentials")} description="Stored company credential metadata">
                   <div style={{ overflowX: "auto" }}>
                     <table className="data-table">
-                      <thead><tr><th>Agency</th><th>Jurisdiction</th><th>Credential</th><th>Username</th><th>Status</th></tr></thead>
+                      <thead><tr><th>Credential kind</th><th>Agency</th><th>Jurisdiction</th><th>Key name</th><th>Username</th><th>Secret value encrypted</th><th>Password encrypted</th></tr></thead>
                       <tbody>
                         {company.credentials.map((credential) => (
                           <tr key={credential.id}>
+                            <td>{credential.credential_kind}</td>
                             <td>{credential.agency ?? "-"}</td>
                             <td>{credential.jurisdiction ?? "-"}</td>
-                            <td>{credential.key_name ?? credential.credential_kind}</td>
+                            <td>{credential.key_name ?? "-"}</td>
                             <td>{credential.username ?? "-"}</td>
-                            <td>{credential.is_active ? "Active" : "Inactive"}</td>
+                            <td>{credential.secret_value_encrypted ?? "-"}</td>
+                            <td>{credential.password_encrypted ?? "-"}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                   {company.credentials.length === 0 ? <p>No credentials yet.</p> : null}
-                  <button className="button-secondary" type="button">Add credentials</button>
                 </CollapsibleSection>
               </article>
 

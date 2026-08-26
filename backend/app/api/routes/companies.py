@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, get_database
 from app.models import Client, ClientAccess, Company, CompanyCredential, CompanyRegistration, Note, ReportRequirement, TaxAccount, User
-from app.schemas import CompanyCreate, CompanyOut, CompanyRegistrationInput, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
+from app.schemas import CompanyCreate, CompanyCredentialInput, CompanyOut, CompanyRegistrationInput, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
 
 router = APIRouter(prefix="/companies", tags=["companies"])
 
@@ -82,6 +82,27 @@ def _apply_registrations(company: Company, registrations: list[CompanyRegistrati
         existing.jurisdiction = jurisdiction
         existing.registration_number = registration_input.registration_number
         existing.status = registration_input.status
+
+
+def _apply_credentials(company: Company, credentials: list[CompanyCredentialInput]) -> None:
+    for credential_input in credentials:
+        credential_kind = credential_input.credential_kind.strip()
+        if not credential_kind:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Credential kind is required")
+        existing = next((item for item in company.credentials if item.id == credential_input.id), None) if credential_input.id else None
+        if existing is None:
+            existing = next((item for item in company.credentials if item.credential_kind == credential_kind), None)
+        if existing is None:
+            existing = CompanyCredential(credential_kind=credential_kind)
+            company.credentials.append(existing)
+        existing.credential_kind = credential_kind
+        existing.agency = credential_input.agency.strip() if credential_input.agency else None
+        existing.jurisdiction = credential_input.jurisdiction.strip() if credential_input.jurisdiction else None
+        existing.key_name = credential_input.key_name.strip() if credential_input.key_name else None
+        existing.username = credential_input.username
+        existing.secret_value_encrypted = credential_input.secret_value_encrypted
+        existing.password_encrypted = credential_input.password_encrypted
+        existing.is_active = credential_input.is_active
 
 
 def _allowed_client_ids(db: Session, user: User) -> list[int]:
@@ -169,6 +190,7 @@ def create_company(
     company.revqc_authorization = payload.revqc_authorization
     _apply_ontario_registration(company, payload)
     _apply_registrations(company, payload.registrations)
+    _apply_credentials(company, payload.credentials)
     db.add(company)
     db.commit()
     db.refresh(company)
@@ -237,7 +259,7 @@ def update_company(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
 
     for field, value in payload.model_dump(exclude_unset=True).items():
-        if field in {"ontario_registration_number", "ontario_registration_status", "registrations"}:
+        if field in {"ontario_registration_number", "ontario_registration_status", "registrations", "credentials"}:
             continue
         if field in {"cra_business_number", "cra_corporation_key", "cra_authorization", "cra_manage_corporation", "revqc_neq_number", "revqc_identification_number", "revqc_clicsequr_express_code", "revqc_clicsequr_business_user_code", "revqc_clicsequr_business_password", "revqc_clicsequr_authenticator_code", "revqc_authorization"}:
             setattr(company, field, value)
@@ -247,6 +269,8 @@ def update_company(
         _apply_ontario_registration(company, payload)
         if payload.registrations is not None:
             _apply_registrations(company, payload.registrations)
+        if payload.credentials is not None:
+            _apply_credentials(company, payload.credentials)
     db.commit()
     db.refresh(company)
 

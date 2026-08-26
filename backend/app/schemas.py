@@ -101,6 +101,20 @@ class CompanyCredentialOut(BaseModel):
     jurisdiction: str | None = None
     key_name: str | None = None
     username: str | None = None
+    secret_value_encrypted: str | None = None
+    password_encrypted: str | None = None
+    is_active: bool = True
+
+
+class CompanyCredentialInput(BaseModel):
+    id: int | None = None
+    credential_kind: str
+    agency: str | None = None
+    jurisdiction: str | None = None
+    key_name: str | None = None
+    username: str | None = None
+    secret_value_encrypted: str | None = None
+    password_encrypted: str | None = None
     is_active: bool = True
 
 
@@ -271,6 +285,7 @@ class CompanyCreate(BaseModel):
     ontario_registration_number: str | None = None
     ontario_registration_status: str | None = None
     registrations: list[CompanyRegistrationInput] = Field(default_factory=list)
+    credentials: list[CompanyCredentialInput] = Field(default_factory=list)
 
 
 class CompanyUpdate(BaseModel):
@@ -296,6 +311,7 @@ class CompanyUpdate(BaseModel):
     ontario_registration_number: str | None = None
     ontario_registration_status: str | None = None
     registrations: list[CompanyRegistrationInput] | None = None
+    credentials: list[CompanyCredentialInput] | None = None
 
 
 class ClientCreate(BaseModel):
