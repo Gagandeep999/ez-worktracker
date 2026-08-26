@@ -816,13 +816,12 @@ export default function CompanyDetailPage() {
                   <CollapsibleSection title="Registrations" open={openSections.registrations} onToggle={() => toggleSection("registrations")} description="Federal, provincial, territorial, and other registry records">
                     <div style={{ overflowX: "auto" }}>
                       <table className="data-table">
-                        <thead><tr><th>Authority name</th><th>Registry type</th><th>Jurisdiction</th><th>Registration number</th></tr></thead>
+                      <thead><tr><th>Authority name</th><th>Registration type</th><th>Registration number</th></tr></thead>
                         <tbody>
                           {form.registrations.map((registration, index) => (
                             <tr key={index}>
                               <td><input value={registration.authority_name} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, authority_name: event.target.value } : item) }))} /></td>
                               <td><input value={registration.registry_type} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, registry_type: event.target.value } : item) }))} /></td>
-                              <td><input value={registration.jurisdiction} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, jurisdiction: event.target.value } : item) }))} /></td>
                               <td><input value={registration.registration_number} onChange={(event) => setForm((current) => ({ ...current, registrations: current.registrations.map((item, itemIndex) => itemIndex === index ? { ...item, registration_number: event.target.value } : item) }))} /></td>
                             </tr>
                           ))}
@@ -910,13 +909,11 @@ export default function CompanyDetailPage() {
                   <CollapsibleSection title="Credentials" open={openSections.credentials} onToggle={() => toggleSection("credentials")} description="Stored company credential metadata">
                     <div style={{ overflowX: "auto" }}>
                       <table className="data-table">
-                        <thead><tr><th>Credential kind</th><th>Agency</th><th>Jurisdiction</th><th>Key name</th><th>Username</th><th>Secret value encrypted</th><th>Password encrypted</th></tr></thead>
+                        <thead><tr><th>Agency</th><th>Key name</th><th>Username</th><th>Secret value encrypted</th><th>Password encrypted</th></tr></thead>
                         <tbody>
                           {credentialRows.map((credential, index) => (
                             <tr key={credential.id || index}>
-                              <td><input value={credential.credential_kind} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, credential_kind: event.target.value } : item))} /></td>
                               <td><input value={credential.agency ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, agency: event.target.value } : item))} /></td>
-                              <td><input value={credential.jurisdiction ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, jurisdiction: event.target.value } : item))} /></td>
                               <td><input value={credential.key_name ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, key_name: event.target.value } : item))} /></td>
                               <td><input value={credential.username ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, username: event.target.value } : item))} /></td>
                               <td><input value={credential.secret_value_encrypted ?? ""} onChange={(event) => setCredentialRows((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, secret_value_encrypted: event.target.value } : item))} /></td>
@@ -1034,13 +1031,12 @@ export default function CompanyDetailPage() {
                 <CollapsibleSection title="Registrations" open={openSections.registrations} onToggle={() => toggleSection("registrations")} description="Federal, provincial, territorial, and other registry records">
                   <div style={{ overflowX: "auto" }}>
                     <table className="data-table">
-                      <thead><tr><th>Authority name</th><th>Registry type</th><th>Jurisdiction</th><th>Registration number</th></tr></thead>
+                        <thead><tr><th>Authority name</th><th>Registration type</th><th>Registration number</th></tr></thead>
                       <tbody>
                     {company.registrations.map((registration) => (
                       <tr key={registration.id}>
                         <td>{registration.authority_name}</td>
                         <td>{registration.registry_type}</td>
-                        <td>{registration.jurisdiction ?? "-"}</td>
                         <td>{registration.registration_number ?? "-"}</td>
                       </tr>
                     ))}
