@@ -1016,32 +1016,48 @@ export default function CompanyDetailPage() {
                 >
                   {company.report_records.length === 0 ? <p>No filing records yet.</p> : null}
                   {company.report_records.length > 0 ? (
-                    <div className="table-only" style={{ overflowX: "auto" }}>
-                      <table className="data-table">
-                        <thead>
-                          <tr>
-                            <th>Report</th>
-                            <th>Period</th>
-                            <th>Due date</th>
-                            <th>Status</th>
-                            <th>Filing notes</th>
-                            <th>Completed</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {company.report_records.map((record) => (
-                            <tr key={record.id}>
-                              <td>{record.report_name}</td>
-                              <td>{record.period}</td>
-                              <td>{formatDate(record.due_date)}</td>
-                              <td>{record.status}</td>
-                              <td>{record.notes ?? "-"}</td>
-                              <td>{formatDate(record.completed_at)}</td>
+                    <>
+                      <div className="table-only" style={{ overflowX: "auto" }}>
+                        <table className="data-table">
+                          <thead>
+                            <tr>
+                              <th>Report</th>
+                              <th>Period</th>
+                              <th>Due date</th>
+                              <th>Status</th>
+                              <th>Filing notes</th>
+                              <th>Completed</th>
                             </tr>
+                          </thead>
+                          <tbody>
+                            {company.report_records.map((record) => (
+                              <tr key={record.id}>
+                                <td>{record.report_name}</td>
+                                <td>{record.period}</td>
+                                <td>{formatDate(record.due_date)}</td>
+                                <td>{record.status}</td>
+                                <td>{record.notes ?? "-"}</td>
+                                <td>{formatDate(record.completed_at)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="mobile-only">
+                        <div className="mobile-record-list">
+                          {company.report_records.map((record) => (
+                            <article key={record.id} className="company-note-item">
+                              <strong>{record.report_name}</strong>
+                              <p>Period: {record.period}</p>
+                              <p>Due date: {formatDate(record.due_date)}</p>
+                              <p>Status: {record.status}</p>
+                              <p>Filing notes: {record.notes ?? "None"}</p>
+                              <p>Completed: {formatDate(record.completed_at)}</p>
+                            </article>
                           ))}
-                        </tbody>
-                      </table>
-                    </div>
+                        </div>
+                      </div>
+                    </>
                   ) : null}
                 </CollapsibleSection>
               </article>

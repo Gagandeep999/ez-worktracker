@@ -371,6 +371,53 @@ export default function ManageReportsPage() {
     );
   }
 
+  function renderRecordsMobile(tableRecords: ReportRecord[]) {
+    return (
+      <div className="mobile-only" style={{ marginTop: 0 }}>
+        <div className="mobile-record-list">
+          {tableRecords.map((record) => (
+            <article key={record.id} className="panel card mobile-record-card">
+              <h3>{record.report_name}</h3>
+              <p>
+                Company:{" "}
+                <Link className="table-company-link" href={`/companies/${record.company_id}`}>
+                  {record.company_name ?? record.company_id}
+                </Link>
+              </p>
+              <p>Period: {record.period}</p>
+              <p>Due date: {record.due_date ?? "-"}</p>
+              <label className="field" style={{ marginBottom: 8 }}>
+                <span>Status</span>
+                <select
+                  value={record.status}
+                  onChange={(event) => handleStatusUpdate(record, event.target.value)}
+                  disabled={updatingIds.includes(record.id)}
+                  className={getStatusClassName(record.status)}
+                >
+                  <option value="Not started">Not started</option>
+                  <option value="In progress">In progress</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Overdue">Overdue</option>
+                  <option value="Deferred">Deferred</option>
+                </select>
+              </label>
+              <p>Filing notes: {record.notes ?? "None"}</p>
+              <p>Completed: {record.completed_at ?? "-"}</p>
+              <button
+                type="button"
+                className="button-secondary table-action-button"
+                onClick={() => openEditModal(record)}
+                disabled={updatingIds.includes(record.id)}
+              >
+                Edit
+              </button>
+            </article>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <main className="page-shell">
       <div className="frame">
@@ -512,7 +559,12 @@ export default function ManageReportsPage() {
                     </label>
                   </div>
 
-                  {upcomingRecords.length > 0 ? renderRecordsTable(upcomingRecords) : <p className="lede">No upcoming filings match the current filters.</p>}
+                  {upcomingRecords.length > 0 ? (
+                    <>
+                      {renderRecordsTable(upcomingRecords)}
+                      {renderRecordsMobile(upcomingRecords)}
+                    </>
+                  ) : <p className="lede">No upcoming filings match the current filters.</p>}
                 </>
               ) : null}
             </section>
@@ -530,7 +582,12 @@ export default function ManageReportsPage() {
                   </button>
                 ) : null}
               </div>
-              {completedOpen && completedRecords.length > 0 ? <div style={{ marginTop: 20 }}>{renderRecordsTable(completedRecords)}</div> : null}
+              {completedOpen && completedRecords.length > 0 ? (
+                <div style={{ marginTop: 20 }}>
+                  {renderRecordsTable(completedRecords)}
+                  {renderRecordsMobile(completedRecords)}
+                </div>
+              ) : null}
             </section>
           </>
         ) : null}
