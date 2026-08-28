@@ -730,9 +730,6 @@ export default function CompanyDetailPage() {
               {company.client.contact_phone ? ` · ${formatPhoneNumber(company.client.contact_phone)}` : ""}
             </p>
           ) : null}
-          <p className="lede">
-            Use this page to manage the company’s CRA and Revenu Québec data directly.
-          </p>
           <div className="actions">
             <Link className="button-secondary" href="/dashboard">
               Back to dashboard
@@ -830,78 +827,6 @@ export default function CompanyDetailPage() {
                     <button className="button-secondary" type="button" onClick={() => setForm((current) => ({ ...current, registrations: [...current.registrations, { authority_name: "", registry_type: "registry", jurisdiction: "", registration_number: "", status: "" }] }))}>Add registrations</button>
                   </CollapsibleSection>
                 </article>
-
-                {false && visibleDataSections.cra ? <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
-                  <CollapsibleSection
-                    title="CRA data"
-                    open={openSections.cra}
-                    onToggle={() => toggleSection("cra")}
-                    description="Business and authorization credentials"
-                  >
-                  <div className="section-grid accordion-inner-grid">
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>CRA business number</span>
-                      <input value={form.cra_business_number} onChange={(event) => setForm((current) => ({ ...current, cra_business_number: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>CRA corporation number</span>
-                      <input value={form.corporation_number} onChange={(event) => setForm((current) => ({ ...current, corporation_number: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>CRA corporation key</span>
-                      <input value={form.cra_corporation_key} onChange={(event) => setForm((current) => ({ ...current, cra_corporation_key: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>CRA authorization</span>
-                      <input value={form.cra_authorization} onChange={(event) => setForm((current) => ({ ...current, cra_authorization: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>CRA manage corporation</span>
-                      <input value={form.cra_manage_corporation} onChange={(event) => setForm((current) => ({ ...current, cra_manage_corporation: event.target.value }))} />
-                    </label>
-                  </div>
-                  </CollapsibleSection>
-                </article> : null}
-
-                {false && visibleDataSections.revqc ? <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
-                  <CollapsibleSection
-                    title="Revenu Québec data"
-                    open={openSections.revqc}
-                    onToggle={() => toggleSection("revqc")}
-                    description="Identification and authorization credentials"
-                  >
-                  <div className="section-grid accordion-inner-grid">
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>RevQc NEQ number</span>
-                      <input value={form.revqc_neq_number} onChange={(event) => setForm((current) => ({ ...current, revqc_neq_number: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>RevQc identification number</span>
-                      <input value={form.revqc_identification_number} onChange={(event) => setForm((current) => ({ ...current, revqc_identification_number: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>RevQc ClicSequr express code</span>
-                      <input value={form.revqc_clicsequr_express_code} onChange={(event) => setForm((current) => ({ ...current, revqc_clicsequr_express_code: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>RevQc business user code</span>
-                      <input value={form.revqc_clicsequr_business_user_code} onChange={(event) => setForm((current) => ({ ...current, revqc_clicsequr_business_user_code: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>RevQc business password</span>
-                      <input value={form.revqc_clicsequr_business_password} onChange={(event) => setForm((current) => ({ ...current, revqc_clicsequr_business_password: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>RevQc authenticator code</span>
-                      <input value={form.revqc_clicsequr_authenticator_code} onChange={(event) => setForm((current) => ({ ...current, revqc_clicsequr_authenticator_code: event.target.value }))} />
-                    </label>
-                    <label className="field" style={{ marginBottom: 0 }}>
-                      <span>RevQc authorization</span>
-                      <input value={form.revqc_authorization} onChange={(event) => setForm((current) => ({ ...current, revqc_authorization: event.target.value }))} />
-                    </label>
-                  </div>
-                  </CollapsibleSection>
-                </article> : null}
 
                 <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
                   <CollapsibleSection title="Credentials" open={openSections.credentials} onToggle={() => toggleSection("credentials")} description="Stored company credential metadata">
@@ -1102,42 +1027,6 @@ export default function CompanyDetailPage() {
                     </table>
                   </div>
                   {company.registrations.length === 0 ? <p>No registrations yet.</p> : null}
-                </CollapsibleSection>
-              </article>
-
-              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
-                <CollapsibleSection
-                  title="CRA data"
-                  open={openSections.cra}
-                  onToggle={() => toggleSection("cra")}
-                  description="Business and authorization credentials"
-                >
-                  <div className="company-readonly-list">
-                    <p>Business number: {getTaxRegistrationValue("Canada Revenue Agency", "registration_number") || "Not set"}</p>
-                    <p>CRA corporation number: {company.corporation_number ?? "Not set"}</p>
-                    <p>Corporation key: {getCredentialValue("cra_corporation_key") || "Not set"}</p>
-                    <p>Authorization: {getCredentialValue("cra_authorization") || "Not set"}</p>
-                    <p>Manage corporation: {getCredentialValue("cra_manage_corporation") || "Not set"}</p>
-                  </div>
-                </CollapsibleSection>
-              </article>
-
-              <article className="accordion-card panel card company-readonly-card" style={{ gridColumn: "1 / -1" }}>
-                <CollapsibleSection
-                  title="Revenu Québec data"
-                  open={openSections.revqc}
-                  onToggle={() => toggleSection("revqc")}
-                  description="Identification and authorization credentials"
-                >
-                  <div className="company-readonly-list">
-                    <p>NEQ number: {getTaxRegistrationValue("Revenu Québec", "registration_number") || "Not set"}</p>
-                    <p>Identification number: {getTaxRegistrationValue("Revenu Québec", "registration_number") || "Not set"}</p>
-                    <p>Express code: {getCredentialValue("revqc_clicsequr_express_code") || "Not set"}</p>
-                    <p>User code: {getCredentialValue("revqc_clicsequr_business_user_code") || "Not set"}</p>
-                    <p>Business password: {getCredentialValue("revqc_clicsequr_business_password") || "Not set"}</p>
-                    <p>Authenticator code: {getCredentialValue("revqc_clicsequr_authenticator_code") || "Not set"}</p>
-                    <p>Authorization: {getCredentialValue("revqc_authorization") || "Not set"}</p>
-                  </div>
                 </CollapsibleSection>
               </article>
 
