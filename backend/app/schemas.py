@@ -75,22 +75,6 @@ class CompanyRegistrationOut(BaseModel):
     last_verified_at: datetime | None = None
 
 
-class TaxAccountOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    company_id: int
-    agency: str
-    jurisdiction: str | None = None
-    account_type: str | None = None
-    account_number: str | None = None
-    required_flag: bool = False
-    status: str | None = None
-    filing_frequency: str | None = None
-    next_due_date: date | None = None
-    last_filed_date: date | None = None
-
-
 class CompanyCredentialOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -159,17 +143,6 @@ class CompanyOut(BaseModel):
     contact_email: str | None = None
     contact_phone: str | None = None
     address: str | None = None
-    cra_business_number: str | None = None
-    cra_corporation_key: str | None = None
-    cra_authorization: str | None = None
-    cra_manage_corporation: str | None = None
-    revqc_neq_number: str | None = None
-    revqc_identification_number: str | None = None
-    revqc_clicsequr_express_code: str | None = None
-    revqc_clicsequr_business_user_code: str | None = None
-    revqc_clicsequr_business_password: str | None = None
-    revqc_clicsequr_authenticator_code: str | None = None
-    revqc_authorization: str | None = None
     ontario_registration_number: str | None = None
     ontario_registration_status: str | None = None
     client: ClientSummaryOut | None = None
@@ -178,7 +151,6 @@ class CompanyOut(BaseModel):
     notes: list["NoteOut"] = Field(default_factory=list)
     registrations: list[CompanyRegistrationOut] = Field(default_factory=list)
     authorizations: list[CompanyAuthorizationOut] = Field(default_factory=list)
-    tax_accounts: list[TaxAccountOut] = Field(default_factory=list)
     credentials: list[CompanyCredentialOut] = Field(default_factory=list)
 
 
@@ -293,17 +265,6 @@ class CompanyCreate(BaseModel):
     contact_email: str | None = None
     contact_phone: str | None = None
     address: str | None = None
-    cra_business_number: str | None = None
-    cra_corporation_key: str | None = None
-    cra_authorization: str | None = None
-    cra_manage_corporation: str | None = None
-    revqc_neq_number: str | None = None
-    revqc_identification_number: str | None = None
-    revqc_clicsequr_express_code: str | None = None
-    revqc_clicsequr_business_user_code: str | None = None
-    revqc_clicsequr_business_password: str | None = None
-    revqc_clicsequr_authenticator_code: str | None = None
-    revqc_authorization: str | None = None
     ontario_registration_number: str | None = None
     ontario_registration_status: str | None = None
     registrations: list[CompanyRegistrationInput] = Field(default_factory=list)
@@ -320,17 +281,6 @@ class CompanyUpdate(BaseModel):
     contact_email: str | None = None
     contact_phone: str | None = None
     address: str | None = None
-    cra_business_number: str | None = None
-    cra_corporation_key: str | None = None
-    cra_authorization: str | None = None
-    cra_manage_corporation: str | None = None
-    revqc_neq_number: str | None = None
-    revqc_identification_number: str | None = None
-    revqc_clicsequr_express_code: str | None = None
-    revqc_clicsequr_business_user_code: str | None = None
-    revqc_clicsequr_business_password: str | None = None
-    revqc_clicsequr_authenticator_code: str | None = None
-    revqc_authorization: str | None = None
     ontario_registration_number: str | None = None
     ontario_registration_status: str | None = None
     registrations: list[CompanyRegistrationInput] | None = None

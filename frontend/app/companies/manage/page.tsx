@@ -175,17 +175,6 @@ export default function ManageCompaniesPage() {
           contact_email: form.contact_email.trim() || null,
           contact_phone: form.contact_phone.trim() || null,
           address: form.address.trim() || null,
-          cra_business_number: form.cra_business_number.trim() || null,
-          cra_corporation_key: form.cra_corporation_key.trim() || null,
-          cra_authorization: form.cra_authorization.trim() || null,
-          cra_manage_corporation: form.cra_manage_corporation.trim() || null,
-          revqc_neq_number: form.revqc_neq_number.trim() || null,
-          revqc_identification_number: form.revqc_identification_number.trim() || null,
-          revqc_clicsequr_express_code: form.revqc_clicsequr_express_code.trim() || null,
-          revqc_clicsequr_business_user_code: form.revqc_clicsequr_business_user_code.trim() || null,
-          revqc_clicsequr_business_password: form.revqc_clicsequr_business_password.trim() || null,
-          revqc_clicsequr_authenticator_code: form.revqc_clicsequr_authenticator_code.trim() || null,
-          revqc_authorization: form.revqc_authorization.trim() || null,
         }),
       });
 

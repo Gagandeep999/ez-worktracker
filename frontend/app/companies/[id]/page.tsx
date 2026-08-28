@@ -41,16 +41,6 @@ type RegistrationForm = {
   status: string;
 };
 
-type TaxAccount = {
-  id: number;
-  agency: string;
-  jurisdiction: string | null;
-  account_type: string | null;
-  account_number: string | null;
-  required_flag: boolean;
-  status: string | null;
-};
-
 type CompanyCredential = {
   id: number;
   credential_kind: string;
@@ -76,24 +66,12 @@ type Company = {
   contact_email: string | null;
   contact_phone: string | null;
   address: string | null;
-  cra_business_number: string | null;
-  cra_corporation_key: string | null;
-  cra_authorization: string | null;
-  cra_manage_corporation: string | null;
-  revqc_neq_number: string | null;
-  revqc_identification_number: string | null;
-  revqc_clicsequr_express_code: string | null;
-  revqc_clicsequr_business_user_code: string | null;
-  revqc_clicsequr_business_password: string | null;
-  revqc_clicsequr_authenticator_code: string | null;
-  revqc_authorization: string | null;
   client: ClientSummary | null;
   report_requirements: ReportRequirement[];
   report_records: ReportRecord[];
   notes: CompanyNote[];
   registrations: CompanyRegistration[];
   authorizations: CompanyAuthorization[];
-  tax_accounts: TaxAccount[];
   credentials: CompanyCredential[];
 };
 
@@ -295,12 +273,12 @@ export default function CompanyDetailPage() {
     return match.authority_name;
   }
 
-  function getTaxAccountValue(agency: string, field: "account_number" | "jurisdiction") {
-    const match = company?.tax_accounts?.find((account) => account.agency === agency);
+  function getTaxRegistrationValue(authority: string, field: "registration_number" | "jurisdiction") {
+    const match = company?.registrations?.find((registration) => registration.authority_name === authority);
     if (!match) {
       return "";
     }
-    return field === "account_number" ? match.account_number ?? "" : match.jurisdiction ?? "";
+    return match[field] ?? "";
   }
 
   function getCredentialValue(credentialKind: string) {
@@ -321,21 +299,20 @@ export default function CompanyDetailPage() {
   const hasCraData = Boolean(
     company && [
       company.corporation_number,
-      company.cra_business_number,
-      company.cra_corporation_key,
-      company.cra_authorization,
-      company.cra_manage_corporation,
+      getTaxRegistrationValue("Canada Revenue Agency", "registration_number"),
+      getCredentialValue("cra_corporation_key"),
+      getCredentialValue("cra_authorization"),
+      getCredentialValue("cra_manage_corporation"),
     ].some(hasValue),
   );
   const hasRevqcData = Boolean(
     company && [
-      company.revqc_neq_number,
-      company.revqc_identification_number,
-      company.revqc_clicsequr_express_code,
-      company.revqc_clicsequr_business_user_code,
-      company.revqc_clicsequr_business_password,
-      company.revqc_clicsequr_authenticator_code,
-      company.revqc_authorization,
+      getTaxRegistrationValue("Revenu Québec", "registration_number"),
+      getCredentialValue("revqc_clicsequr_express_code"),
+      getCredentialValue("revqc_clicsequr_business_user_code"),
+      getCredentialValue("revqc_clicsequr_business_password"),
+      getCredentialValue("revqc_clicsequr_authenticator_code"),
+      getCredentialValue("revqc_authorization"),
     ].some(hasValue),
   );
   const hasOntarioData = Boolean(company && [company.ontario_registration_number, company.ontario_registration_status].some(hasValue));
@@ -401,19 +378,18 @@ export default function CompanyDetailPage() {
         setVisibleDataSections({
           cra: [
             companyData.corporation_number,
-            companyData.cra_business_number,
-            companyData.cra_corporation_key,
-            companyData.cra_authorization,
-            companyData.cra_manage_corporation,
+            getTaxRegistrationValue("Canada Revenue Agency", "registration_number"),
+            getCredentialValue("cra_corporation_key"),
+            getCredentialValue("cra_authorization"),
+            getCredentialValue("cra_manage_corporation"),
           ].some(hasValue),
           revqc: [
-            companyData.revqc_neq_number,
-            companyData.revqc_identification_number,
-            companyData.revqc_clicsequr_express_code,
-            companyData.revqc_clicsequr_business_user_code,
-            companyData.revqc_clicsequr_business_password,
-            companyData.revqc_clicsequr_authenticator_code,
-            companyData.revqc_authorization,
+            getTaxRegistrationValue("Revenu Québec", "registration_number"),
+            getCredentialValue("revqc_clicsequr_express_code"),
+            getCredentialValue("revqc_clicsequr_business_user_code"),
+            getCredentialValue("revqc_clicsequr_business_password"),
+            getCredentialValue("revqc_clicsequr_authenticator_code"),
+            getCredentialValue("revqc_authorization"),
           ].some(hasValue),
           ontario: [companyData.ontario_registration_number, companyData.ontario_registration_status].some(hasValue),
         });
@@ -437,17 +413,17 @@ export default function CompanyDetailPage() {
           contact_email: companyData.contact_email ?? "",
           contact_phone: companyData.contact_phone ?? "",
           address: companyData.address ?? "",
-          cra_business_number: getTaxAccountValue("CRA", "account_number") || companyData.cra_business_number || "",
-          cra_corporation_key: getCredentialValue("cra_corporation_key") || companyData.cra_corporation_key || "",
-          cra_authorization: getCredentialValue("cra_authorization") || companyData.cra_authorization || "",
-          cra_manage_corporation: getCredentialValue("cra_manage_corporation") || companyData.cra_manage_corporation || "",
-          revqc_neq_number: getTaxAccountValue("Revenu Québec", "account_number") || companyData.revqc_neq_number || "",
-          revqc_identification_number: companyData.revqc_identification_number ?? "",
-          revqc_clicsequr_express_code: getCredentialValue("revqc_clicsequr_express_code") || companyData.revqc_clicsequr_express_code || "",
-          revqc_clicsequr_business_user_code: getCredentialValue("revqc_clicsequr_business_user_code") || companyData.revqc_clicsequr_business_user_code || "",
-          revqc_clicsequr_business_password: getCredentialValue("revqc_clicsequr_business_password") || companyData.revqc_clicsequr_business_password || "",
-          revqc_clicsequr_authenticator_code: getCredentialValue("revqc_clicsequr_authenticator_code") || companyData.revqc_clicsequr_authenticator_code || "",
-          revqc_authorization: getCredentialValue("revqc_authorization") || companyData.revqc_authorization || "",
+          cra_business_number: getTaxRegistrationValue("Canada Revenue Agency", "registration_number"),
+          cra_corporation_key: getCredentialValue("cra_corporation_key"),
+          cra_authorization: getCredentialValue("cra_authorization"),
+          cra_manage_corporation: getCredentialValue("cra_manage_corporation"),
+          revqc_neq_number: getTaxRegistrationValue("Revenu Québec", "registration_number"),
+          revqc_identification_number: getTaxRegistrationValue("Revenu Québec", "registration_number"),
+          revqc_clicsequr_express_code: getCredentialValue("revqc_clicsequr_express_code"),
+          revqc_clicsequr_business_user_code: getCredentialValue("revqc_clicsequr_business_user_code"),
+          revqc_clicsequr_business_password: getCredentialValue("revqc_clicsequr_business_password"),
+          revqc_clicsequr_authenticator_code: getCredentialValue("revqc_clicsequr_authenticator_code"),
+          revqc_authorization: getCredentialValue("revqc_authorization"),
         });
         setNewReport({
           report_name: "",
@@ -524,17 +500,6 @@ export default function CompanyDetailPage() {
             status: authorization.status?.trim() || null,
             notes: authorization.notes?.trim() || null,
           })).filter((authorization) => authorization.authority_name),
-          cra_business_number: form.cra_business_number.trim() || null,
-          cra_corporation_key: form.cra_corporation_key.trim() || null,
-          cra_authorization: form.cra_authorization.trim() || null,
-          cra_manage_corporation: form.cra_manage_corporation.trim() || null,
-          revqc_neq_number: form.revqc_neq_number.trim() || null,
-          revqc_identification_number: form.revqc_identification_number.trim() || null,
-          revqc_clicsequr_express_code: form.revqc_clicsequr_express_code.trim() || null,
-          revqc_clicsequr_business_user_code: form.revqc_clicsequr_business_user_code.trim() || null,
-          revqc_clicsequr_business_password: form.revqc_clicsequr_business_password.trim() || null,
-          revqc_clicsequr_authenticator_code: form.revqc_clicsequr_authenticator_code.trim() || null,
-          revqc_authorization: form.revqc_authorization.trim() || null,
         }),
       });
 
@@ -866,7 +831,7 @@ export default function CompanyDetailPage() {
                   </CollapsibleSection>
                 </article>
 
-                {visibleDataSections.cra ? <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
+                {false && visibleDataSections.cra ? <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
                   <CollapsibleSection
                     title="CRA data"
                     open={openSections.cra}
@@ -898,7 +863,7 @@ export default function CompanyDetailPage() {
                   </CollapsibleSection>
                 </article> : null}
 
-                {visibleDataSections.revqc ? <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
+                {false && visibleDataSections.revqc ? <article className="accordion-card panel card" style={{ gridColumn: "1 / -1" }}>
                   <CollapsibleSection
                     title="Revenu Québec data"
                     open={openSections.revqc}
@@ -1148,11 +1113,11 @@ export default function CompanyDetailPage() {
                   description="Business and authorization credentials"
                 >
                   <div className="company-readonly-list">
-                    <p>Business number: {company.cra_business_number ?? "Not set"}</p>
+                    <p>Business number: {getTaxRegistrationValue("Canada Revenue Agency", "registration_number") || "Not set"}</p>
                     <p>CRA corporation number: {company.corporation_number ?? "Not set"}</p>
-                    <p>Corporation key: {company.cra_corporation_key ?? "Not set"}</p>
-                    <p>Authorization: {company.cra_authorization ?? "Not set"}</p>
-                    <p>Manage corporation: {company.cra_manage_corporation ?? "Not set"}</p>
+                    <p>Corporation key: {getCredentialValue("cra_corporation_key") || "Not set"}</p>
+                    <p>Authorization: {getCredentialValue("cra_authorization") || "Not set"}</p>
+                    <p>Manage corporation: {getCredentialValue("cra_manage_corporation") || "Not set"}</p>
                   </div>
                 </CollapsibleSection>
               </article>
@@ -1165,13 +1130,13 @@ export default function CompanyDetailPage() {
                   description="Identification and authorization credentials"
                 >
                   <div className="company-readonly-list">
-                    <p>NEQ number: {company.revqc_neq_number ?? "Not set"}</p>
-                    <p>Identification number: {company.revqc_identification_number ?? "Not set"}</p>
-                    <p>Express code: {company.revqc_clicsequr_express_code ?? "Not set"}</p>
-                    <p>User code: {company.revqc_clicsequr_business_user_code ?? "Not set"}</p>
-                    <p>Business password: {company.revqc_clicsequr_business_password ?? "Not set"}</p>
-                    <p>Authenticator code: {company.revqc_clicsequr_authenticator_code ?? "Not set"}</p>
-                    <p>Authorization: {company.revqc_authorization ?? "Not set"}</p>
+                    <p>NEQ number: {getTaxRegistrationValue("Revenu Québec", "registration_number") || "Not set"}</p>
+                    <p>Identification number: {getTaxRegistrationValue("Revenu Québec", "registration_number") || "Not set"}</p>
+                    <p>Express code: {getCredentialValue("revqc_clicsequr_express_code") || "Not set"}</p>
+                    <p>User code: {getCredentialValue("revqc_clicsequr_business_user_code") || "Not set"}</p>
+                    <p>Business password: {getCredentialValue("revqc_clicsequr_business_password") || "Not set"}</p>
+                    <p>Authenticator code: {getCredentialValue("revqc_clicsequr_authenticator_code") || "Not set"}</p>
+                    <p>Authorization: {getCredentialValue("revqc_authorization") || "Not set"}</p>
                   </div>
                 </CollapsibleSection>
               </article>

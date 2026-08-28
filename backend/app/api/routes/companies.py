@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, get_database
-from app.models import Client, ClientAccess, Company, CompanyAuthorization, CompanyCredential, CompanyRegistration, Note, ReportRequirement, TaxAccount, User
+from app.models import Client, ClientAccess, Company, CompanyAuthorization, CompanyCredential, CompanyRegistration, Note, ReportRequirement, User
 from app.schemas import CompanyAuthorizationInput, CompanyCreate, CompanyCredentialInput, CompanyOut, CompanyRegistrationInput, CompanyUpdate, NoteCreate, NoteOut, ReportRequirementCreate, ReportRequirementOut, ReportRequirementUpdate
 
 router = APIRouter(prefix="/companies", tags=["companies"])
@@ -164,7 +164,6 @@ def list_companies(db: Session = Depends(get_database), current_user: User = Dep
             joinedload(Company.report_records),
             joinedload(Company.notes).joinedload(Note.created_by),
             joinedload(Company.registrations),
-            joinedload(Company.tax_accounts),
             joinedload(Company.credentials),
             joinedload(Company.authorizations),
         )
@@ -200,16 +199,6 @@ def create_company(
         contact_phone=payload.contact_phone,
         address=payload.address,
     )
-    company.cra_business_number = payload.cra_business_number
-    company.revqc_neq_number = payload.revqc_neq_number
-    company.cra_corporation_key = payload.cra_corporation_key
-    company.cra_authorization = payload.cra_authorization
-    company.cra_manage_corporation = payload.cra_manage_corporation
-    company.revqc_clicsequr_express_code = payload.revqc_clicsequr_express_code
-    company.revqc_clicsequr_business_user_code = payload.revqc_clicsequr_business_user_code
-    company.revqc_clicsequr_business_password = payload.revqc_clicsequr_business_password
-    company.revqc_clicsequr_authenticator_code = payload.revqc_clicsequr_authenticator_code
-    company.revqc_authorization = payload.revqc_authorization
     _apply_ontario_registration(company, payload)
     _apply_registrations(company, payload.registrations)
     _apply_credentials(company, payload.credentials)
@@ -226,7 +215,6 @@ def create_company(
             joinedload(Company.report_records),
             joinedload(Company.notes).joinedload(Note.created_by),
             joinedload(Company.registrations),
-            joinedload(Company.tax_accounts),
             joinedload(Company.credentials),
             joinedload(Company.authorizations),
         )
@@ -246,7 +234,6 @@ def get_company(company_id: int, db: Session = Depends(get_database), current_us
             joinedload(Company.report_records),
             joinedload(Company.notes).joinedload(Note.created_by),
             joinedload(Company.registrations),
-            joinedload(Company.tax_accounts),
             joinedload(Company.credentials),
         )
         .filter(Company.id == company_id)
@@ -285,9 +272,6 @@ def update_company(
     for field, value in payload.model_dump(exclude_unset=True).items():
         if field in {"ontario_registration_number", "ontario_registration_status", "registrations", "authorizations", "credentials"}:
             continue
-        if field in {"cra_business_number", "cra_corporation_key", "cra_authorization", "cra_manage_corporation", "revqc_neq_number", "revqc_identification_number", "revqc_clicsequr_express_code", "revqc_clicsequr_business_user_code", "revqc_clicsequr_business_password", "revqc_clicsequr_authenticator_code", "revqc_authorization"}:
-            setattr(company, field, value)
-            continue
         setattr(company, field, value)
 
     _apply_ontario_registration(company, payload)
@@ -308,7 +292,6 @@ def update_company(
             joinedload(Company.report_records),
             joinedload(Company.notes).joinedload(Note.created_by),
             joinedload(Company.registrations),
-            joinedload(Company.tax_accounts),
             joinedload(Company.credentials),
             joinedload(Company.authorizations),
         )

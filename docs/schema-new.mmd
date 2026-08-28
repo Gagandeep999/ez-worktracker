@@ -56,22 +56,6 @@ erDiagram
         timestamp last_verified_at
     }
 
-    TAX_ACCOUNTS {
-        int id PK
-        int company_id FK
-        varchar agency
-        varchar jurisdiction
-        varchar account_type
-        varchar account_number
-        boolean required_flag
-        varchar status
-        varchar filing_frequency
-        date next_due_date
-        date last_filed_date
-        timestamp created_at
-        timestamp updated_at
-    }
-
     REPORT_REQUIREMENTS {
         int id PK
         int company_id FK
@@ -142,7 +126,6 @@ erDiagram
     USERS ||--o{ CLIENT_ACCESS : grants_access
     CLIENTS ||--o{ CLIENT_ACCESS : assigned_to
     COMPANIES ||--o{ COMPANY_REGISTRATIONS : has
-    COMPANIES ||--o{ TAX_ACCOUNTS : has
     COMPANIES ||--o{ REPORT_REQUIREMENTS : tracks
     COMPANIES ||--o{ REPORT_RECORDS : records
     CLIENTS ||--o{ NOTES : attached_to
