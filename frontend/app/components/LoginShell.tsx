@@ -63,7 +63,7 @@ export default function LoginShell() {
     <main className="login-shell">
       <section className="panel login-card">
         <div className="eyebrow">Sign in</div>
-        <h1 style={{ fontSize: "2.4rem", marginBottom: 12 }}>Access the bookkeeping workspace</h1>
+        <h1 style={{ fontSize: "2.4rem", marginBottom: 12 }}>Welcome to EzPath Client Portal</h1>
         {warmingMessage ? (
           <p className="hint" style={{ marginBottom: 12, color: "#a66b00" }}>{warmingMessage}</p>
         ) : null}

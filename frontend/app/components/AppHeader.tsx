@@ -37,7 +37,7 @@ export default function AppHeader() {
     <header className="app-header">
       <div className="app-header-inner">
         <Link className="app-header-home" href="/">
-          Simplify bookkeeping
+          EzPath Client Portal
         </Link>
 
         <div className="app-header-user">

@@ -7,8 +7,8 @@ import "./globals.css";
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Simplify Bookkeeping",
-  description: "Bookkeeping operations platform for client, manager, and admin workflows.",
+  title: "EzPath Client Portal",
+  description: "Client portal for managing company information, reports, and workflow updates.",
   icons: {
     icon: "/logo.png",
     shortcut: "/logo.png",

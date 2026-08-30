@@ -73,7 +73,7 @@ export default function DashboardPage() {
         }
 
         const me: { username: string; role: string } = await meResponse.json();
-        setLabel(`Signed in as ${me.username}`);
+        setLabel(`Welcome, ${me.username}`);
         setRole(me.role);
 
         const companiesResponse = await fetch(`${apiBaseUrl}/companies`, {
@@ -215,19 +215,18 @@ export default function DashboardPage() {
     <main className="page-shell">
       <div className="frame">
         <section className="panel hero-main">
-          <div className="eyebrow">Dashboard shell</div>
-          <h1 style={{ fontSize: "clamp(2.1rem, 4vw, 3.3rem)" }}>Role-specific views will plug into this shell.</h1>
+          <div className="eyebrow">Client portal</div>
+          <h1 style={{ fontSize: "clamp(2.1rem, 4vw, 3.3rem)" }}>{label}</h1>
           <p className="lede" style={{ marginBottom: 12 }}>
-            {label}
-            {role ? ` Role: ${role}` : ""}
+            {role ? `Role: ${role}` : "Your portal is ready."}
           </p>
           {warmingMessage ? (
             <p className="hint" style={{ marginBottom: 12, color: "#a66b00" }}>{warmingMessage}</p>
           ) : null}
           <p className="lede">
             {isClientUser
-              ? "Review your filing records and upcoming due dates for your assigned companies."
-              : "Use the management pages to create, edit, and remove clients or companies. New companies must be linked to an existing client."}
+              ? "Review your company information, reports, and important dates in one place."
+              : "Manage clients, companies, and report records from your portal. New companies must be linked to an existing client."}
           </p>
           {!isClientUser ? (
             <>
