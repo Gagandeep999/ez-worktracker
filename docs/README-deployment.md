@@ -10,6 +10,7 @@
 - Set environment variables:
   - DATABASE_URL=<neon-connection-string>
   - SECRET_KEY=<long-random-value>
+  - PII_ENCRYPTION_KEY=<fernet-key>
   - ALLOWED_ORIGINS=https://<your-vercel-app>.vercel.app
 - Render will run the app via the provided render.yaml configuration.
 
@@ -21,4 +22,5 @@
 ### 4. Database migrations
 - After deployment, run:
   - alembic upgrade head
+- Set `PII_ENCRYPTION_KEY` before running the migration that encrypts existing SIN and credential values.
 - Or use Render's shell to run the seed script if you want demo data.

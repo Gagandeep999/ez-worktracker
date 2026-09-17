@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.encryption import decrypt_value, encrypt_value
 from app.db.base import Base
 
 
@@ -45,7 +46,7 @@ class Client(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="Currently Active", nullable=False)
     date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)
-    sin: Mapped[str | None] = mapped_column(String(11), nullable=True)
+    _sin_ciphertext: Mapped[str | None] = mapped_column("sin", Text, nullable=True)
     contact_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     contact_phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
     address: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -53,6 +54,14 @@ class Client(Base):
 
     companies = relationship("Company", back_populates="client", cascade="all, delete-orphan")
     notes = relationship("Note", back_populates="client", cascade="all, delete-orphan")
+
+    @property
+    def sin(self) -> str | None:
+        return decrypt_value(self._sin_ciphertext)
+
+    @sin.setter
+    def sin(self, value: str | None) -> None:
+        self._sin_ciphertext = encrypt_value(value)
 
 
 class ClientAccess(Base):
@@ -177,14 +186,38 @@ class CompanyCredential(Base):
     agency: Mapped[str | None] = mapped_column(String(128), nullable=True)
     jurisdiction: Mapped[str | None] = mapped_column(String(64), nullable=True)
     key_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    username: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    secret_value_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
-    password_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    _username_ciphertext: Mapped[str | None] = mapped_column("username", Text, nullable=True)
+    _secret_value_ciphertext: Mapped[str | None] = mapped_column("secret_value_encrypted", Text, nullable=True)
+    _password_ciphertext: Mapped[str | None] = mapped_column("password_encrypted", Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=utc_now, onupdate=utc_now)
 
     company = relationship("Company", back_populates="credentials")
+
+    @property
+    def username(self) -> str | None:
+        return decrypt_value(self._username_ciphertext)
+
+    @username.setter
+    def username(self, value: str | None) -> None:
+        self._username_ciphertext = encrypt_value(value)
+
+    @property
+    def secret_value_encrypted(self) -> str | None:
+        return decrypt_value(self._secret_value_ciphertext)
+
+    @secret_value_encrypted.setter
+    def secret_value_encrypted(self, value: str | None) -> None:
+        self._secret_value_ciphertext = encrypt_value(value)
+
+    @property
+    def password_encrypted(self) -> str | None:
+        return decrypt_value(self._password_ciphertext)
+
+    @password_encrypted.setter
+    def password_encrypted(self, value: str | None) -> None:
+        self._password_ciphertext = encrypt_value(value)
 
 
 class ReportRequirement(Base):
